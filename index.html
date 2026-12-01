@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NOCTIS — one continuous night</title>
+<meta name="description" content="A sleep and ambient-sound experience. Rain on a window, a city at night, and a slow descent into sleep.">
+<meta name="theme-color" content="#05070d">
+<meta property="og:title" content="NOCTIS">
+<meta property="og:description" content="One continuous night. Headphones recommended.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2305070d'/%3E%3Cpath d='M20 6a10 10 0 1 0 6 14 8 8 0 0 1-6-14z' fill='%23c9d4ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..300&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05070d;--ink:#c9d4ff;--dim:rgba(201,212,255,.45);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 11px/1.6 Inter,system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;overflow-x:hidden}
+@media(hover:hover){body{cursor:none}button{cursor:none}}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+#spacer{height:500vh;pointer-events:none}
+.ui{transition:opacity 8s ease}
+body.sleeping .ui{opacity:0;pointer-events:none}
+body.night-end #gl,body.night-end h1{opacity:0}
+#gl,h1{transition:opacity 4s ease}
+.grain{position:fixed;inset:0;pointer-events:none;opacity:.11;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+h1{position:fixed;left:-.05em;bottom:-.14em;margin:0;font-size:38vw;line-height:.8;letter-spacing:-.03em;text-transform:none;font-weight:100;white-space:nowrap;pointer-events:none;color:transparent;
+ background:repeating-linear-gradient(98deg,rgba(210,225,255,.5) 0 1px,transparent 1px 11px) 0 0/100% 260px,linear-gradient(rgba(210,225,255,.13),rgba(210,225,255,.13));
+ -webkit-background-clip:text;background-clip:text;animation:streak 9s linear infinite}
+@keyframes streak{to{background-position:0 260px,0 0}}
+header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 22px);left:22px;font-size:9px;color:var(--dim);max-width:60vw}
+nav{position:fixed;right:18px;top:50%;transform:translateY(-50%)}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:18px;align-items:flex-end}
+nav button{background:none;border:0;color:var(--dim);font:inherit;font-size:9px;letter-spacing:.3em;text-transform:uppercase;padding:4px 2px;transition:color 1.5s,opacity 1.5s;opacity:.7}
+nav button[aria-current=true]{color:#fff;opacity:1}
+button:focus-visible,#ring:focus-visible{outline:1px solid var(--ink);outline-offset:6px}
+#sleep{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);background:none;border:0;color:var(--dim);padding:10px}
+#sleep svg{display:block;width:22px;height:22px}
+#br{position:fixed;left:0;top:0;width:46px;height:46px;border-radius:50%;border:1px solid rgba(201,212,255,.5);box-shadow:0 0 24px rgba(160,190,255,.25),inset 0 0 14px rgba(160,190,255,.12);pointer-events:none;opacity:0;transition:opacity 2s;z-index:60;will-change:transform}
+#gate{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:56px;transition:opacity 3s ease;text-align:center}
+#gate.gone{opacity:0;pointer-events:none}
+#gate p{margin:0;color:var(--dim)}
+#ring{background:none;border:0;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:20px;font:inherit;font-size:10px;letter-spacing:.4em;text-transform:uppercase;touch-action:none;user-select:none;-webkit-user-select:none}
+#ring svg{width:92px;height:92px;transform:rotate(-90deg)}
+#ring circle{fill:none;stroke-width:1}
+#ring .t{stroke:rgba(201,212,255,.18)}
+#ring .f{stroke:#e8eeff;stroke-dasharray:289;stroke-dashoffset:289;filter:drop-shadow(0 0 5px rgba(150,180,255,.8))}
+noscript{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:99;color:var(--dim);letter-spacing:.3em}
+@media(prefers-reduced-motion:reduce){h1{animation:none}.ui,#gate{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="spacer"></div>
+<header class="ui"><span>Wipe the glass &middot; scroll through the night</span></header>
+<main><h1 id="word" aria-label="Noctis">NOCTIS</h1></main>
+<nav class="ui" aria-label="Night timeline"><ul id="idx"></ul></nav>
+<button id="sleep" class="ui" aria-label="Press and hold to begin the descent into sleep"><svg viewBox="0 0 32 32"><path id="moon" d="M20 5a11 11 0 1 0 7 15 9 9 0 0 1-7-15z" fill="none" stroke="currentColor" stroke-width="1"/></svg></button>
+<div class="grain"></div>
+<div id="br" aria-hidden="true"></div>
+<div id="gate">
+ <p>Headphones recommended.</p>
+ <button id="ring" aria-label="Press and hold to begin">
+  <svg viewBox="0 0 96 96"><circle class="t" cx="48" cy="48" r="46"/><circle class="f" id="fill" cx="48" cy="48" r="46"/></svg>
+  <span>Hold to begin</span>
+ </button>
+</div>
+<noscript>NOCTIS needs JavaScript to dream.</noscript>
+
+<script>
+/* ============ CONFIG ============ */
+// Drop your own seamless loops into an /audio folder beside index.html.
+// Missing files are fine: procedural synthesis takes over automatically.
+const SOUNDS={rain:'audio/rain.mp3',wind:'audio/wind.mp3',river:'audio/river.mp3'};
+const Q=new URLSearchParams(location.search);
+const FAST=Q.get('fast')==='1';
+const DESCENT_SEC=FAST?60:1200;
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PH=['Dusk','Evening','Midnight','4 a.m.'];
+const RAIN=[.5,.8,1,.6];
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const $=id=>document.getElementById(id);
+function tween(d,fn){return new Promise(r=>{const t0=performance.now();(function s(){const p=Math.min(1,(performance.now()-t0)/d);fn(ease(p));p<1?requestAnimationFrame(s):r()})()})}
+const maxScroll=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight);
+
+/* ============ AUDIO ENGINE ============ */
+let ctx,master,breathG,bus,noise,started=false,t0=0,muted=false;
+const noiseBuf=s=>{const b=ctx.createBuffer(1,ctx.sampleRate*s,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b};
+const impulse=()=>{const n=ctx.sampleRate*2.5,b=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}return b};
+async function addSound(n,lv,fade,fx){
+  let buf;try{const r=await fetch(SOUNDS[n]);if(!r.ok)throw 0;buf=await ctx.decodeAudioData(await r.arrayBuffer())}catch(e){}
+  const s=ctx.createBufferSource();s.buffer=buf||noise;s.loop=true;let node=s;
+  if(!buf)fx.forEach(([ty,f,lfo])=>{const b=ctx.createBiquadFilter();b.type=ty;b.frequency.value=f;
+    if(lfo){const o=ctx.createOscillator(),og=ctx.createGain();o.frequency.value=.07;og.gain.value=f*.6;o.connect(og);og.connect(b.frequency);o.start()}
+    node.connect(b);node=b});
+  const g=ctx.createGain();g.gain.value=0;node.connect(g);g.connect(bus);s.start(0,Math.random()*3);
+  g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(lv,ctx.currentTime+fade);
+  setInterval(()=>g.gain.setTargetAtTime(lv*(.88+Math.random()*.24),ctx.currentTime,3),4000); // gentle drift
+}
+/* Thunder: light first, sound later. delay = distance / 343 m/s */
+function rumble(d){
+  const s=ctx.createBufferSource();s.buffer=noise;
+  const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=Math.max(90,520-d*.07); // farther = duller
+  const g=ctx.createGain(),t=ctx.currentTime,dur=2.5+d/800; // farther = longer decay
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.min(1.1,1.4/(1+d/700)),t+.4);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(f);f.connect(g);g.connect(bus);s.start(t,Math.random()*2);s.stop(t+dur+.2);
+}
+function strike(){
+  if(sleepP>.3||!ctx)return;
+  const d=500+Math.random()*5500;
+  flash=1;setTimeout(()=>flash=.85,130);setTimeout(()=>flash=1,210);
+  setTimeout(()=>rumble(d),d/343*1000);
+}
+function scheduleThunder(first){setTimeout(()=>{strike();scheduleThunder()},first?90000+Math.random()*30000:25000+Math.random()*50000)} // never inside first 90 s
+
+/* ============ SHADERS ============ */
+const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const FS=`precision highp float;
+uniform vec2 R;uniform float T,rain,night,flash,dark,zoom,veil;uniform sampler2D F;
+float h(float n){return fract(sin(n*127.1)*43758.5453);}
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+/* Procedural neon city: bokeh discs that grow and soften with fog (b) */
+vec3 city(vec2 p,float b){
+  vec3 sky=mix(vec3(.24,.10,.16),vec3(.012,.028,.075),smoothstep(.1,.8,night));
+  sky=mix(sky,vec3(.03,.08,.11),smoothstep(.85,1.,night));
+  float bh=.18+.22*h(floor(p.x*9.));
+  vec3 c=sky*(1.15-p.y*.6)*(.4+.6*smoothstep(bh-.03-.12*b,bh+.03+.12*b,p.y))*.9;
+  for(int i=0;i<3;i++){
+    float fi=float(i);vec2 g=p*(6.+fi*5.)+fi*7.3;vec2 id=floor(g);vec2 f=fract(g)-.5;
+    float n=h2(id+fi*13.);vec2 o=vec2(h2(id+3.1)-.5,h2(id+8.2)-.5)*.5;
+    float r=mix(.05,.34,b)*(.5+h2(id+1.7)*.5);
+    float disc=smoothstep(r,r*mix(.8,.15,b),length(f-o));
+    float k=h2(id+5.);vec3 col=k<.33?vec3(1.,.1,.6):k<.66?vec3(.1,.8,1.):vec3(1.,.6,.2);
+    c+=col*disc*step(.42,n)*(.95-fi*.2)*(1.-p.y*.55)*mix(1.,.5,b);
+  }
+  return c;
+}
+/* Drop layer: falling drops with trails, refracting the scene. xy=offset z=mask */
+vec3 dl(vec2 q,float t,float s,float lim,float spd,float trail){
+  vec2 g=q*s*vec2(1.,.5);vec2 id=floor(g);vec2 gv=fract(g)-.5;
+  float n=h2(id),act=step(h2(id+9.),lim);
+  float x=(n-.5)*.5+sin(t*2.+n*30.)*.02*spd;
+  float yy=.4-fract(t*(.03+.05*fract(n*7.))*spd+n*5.)*.8;
+  vec2 d=(gv-vec2(x,yy))*vec2(1.,2.);
+  float drop=smoothstep(.16,.06,length(d));
+  float tr=smoothstep(.035,0.,abs(gv.x-x))*step(yy,gv.y)*(1.-smoothstep(0.,.5,gv.y-yy))*trail;
+  return vec3(-d*drop*(1.2/s),max(drop,tr*.5))*act;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/R;float asp=R.x/R.y;
+  vec2 q=(uv-.5)*vec2(asp,1.)/zoom;
+  vec3 A=dl(q,T,6.,.5*rain,1.,1.),B=dl(q+.37,T*1.3,13.,.7*rain,1.,1.),C=dl(q+.9,T,22.,.6,0.,0.);
+  vec2 off=A.xy+B.xy+C.xy;float m=clamp(A.z+B.z+C.z,0.,1.);
+  float fg=texture2D(F,vec2(uv.x,1.-uv.y)).r*.92;fg*=1.-m*.92;
+  vec3 col=city(q+.5+off,fg);
+  col=mix(col,vec3(.32,.36,.52)*.4,fg*.35);
+  col+=m*.05*vec3(.6,.7,1.);
+  col+=flash*vec3(.45,.5,.75)*(.25+.75*uv.y);
+  col*=(1.-dark)*(1.-veil);
+  col*=1.-dot(uv-.5,uv-.5)*1.1;
+  gl_FragColor=vec4(col,1.);
+}`;
+
+/* ============ SCENES (WebGL setup + fog) ============ */
+const cv=$('gl'),gl=cv.getContext('webgl',{antialias:false});
+const U={};let weak=(navigator.hardwareConcurrency||8)<=4;
+if(gl){
+  const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+  const pr=gl.createProgram();gl.attachShader(pr,mk(gl.VERTEX_SHADER,VS));gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+  const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  ['R','T','rain','night','flash','dark','zoom','veil','F'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+  const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
+  [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(([a,b])=>gl.texParameteri(gl.TEXTURE_2D,a,b));
+  gl.uniform1i(U.F,0);
+}
+// Fog mask: white = fog. Wiping paints black; fog slowly returns.
+const fc=document.createElement('canvas');fc.width=fc.height=256;
+const fx=fc.getContext('2d');fx.fillStyle='#fff';fx.fillRect(0,0,256,256);
+function resize(){const s=Math.min(devicePixelRatio||1,2)*(weak?.6:1);cv.width=Math.round(innerWidth*s);cv.height=Math.round(innerHeight*s);if(gl)gl.viewport(0,0,cv.width,cv.height)}
+addEventListener('resize',resize);addEventListener('orientationchange',resize);
+
+/* ============ INTERACTION ============ */
+let lp=null,px=innerWidth/2,py=innerHeight/2;
+const br=$('br');
+function wipe(x,y){
+  px=x;py=y;br.style.opacity=1;
+  const a=[x/innerWidth*256,y/innerHeight*256],p=lp||a;
+  fx.strokeStyle='rgba(0,0,0,.55)';fx.lineWidth=26;fx.lineCap='round';fx.beginPath();fx.moveTo(p[0],p[1]);fx.lineTo(a[0],a[1]);fx.stroke();lp=a;
+}
+addEventListener('mousemove',e=>wipe(e.clientX,e.clientY));
+addEventListener('touchstart',e=>{lp=null;wipe(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+addEventListener('touchmove',e=>wipe(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+addEventListener('touchend',()=>{lp=null;setTimeout(()=>br.style.opacity=0,1500)},{passive:true});
+
+// Press-and-hold helper (pointer + keyboard)
+function hold(el,ms,prog,done){
+  let t=0,raf;
+  const step=()=>{const p=Math.min(1,(performance.now()-t)/ms);prog(p);if(p>=1){t=0;done();return}raf=requestAnimationFrame(step)};
+  const start=e=>{if(e.repeat||t)return;t=performance.now();step()};
+  const stop=()=>{if(t){cancelAnimationFrame(raf);t=0;prog(0)}};
+  el.addEventListener('pointerdown',start);
+  ['pointerup','pointerleave','pointercancel'].forEach(n=>el.addEventListener(n,stop));
+  el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();start(e)}});
+  el.addEventListener('keyup',stop);el.addEventListener('blur',stop);
+}
+
+// Entry ritual
+async function begin(){
+  $('gate').classList.add('gone');
+  try{
+    ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;
+    master=ctx.createGain();breathG=ctx.createGain();bus=ctx.createGain();
+    const rev=ctx.createConvolver(),wet=ctx.createGain();rev.buffer=impulse();wet.gain.value=.3;
+    bus.connect(comp);bus.connect(rev);rev.connect(wet);wet.connect(comp);comp.connect(master);master.connect(breathG);breathG.connect(ctx.destination);
+    noise=noiseBuf(6);
+    addSound('rain',.55,8,[['highpass',600],['lowpass',6500]]); // rain eases in over ~8 s
+    addSound('wind',.5,14,[['lowpass',420,'lfo']]);
+    addSound('river',.25,12,[['bandpass',1100]]);
+    scheduleThunder(true);
+  }catch(e){ctx=null}
+  started=true;t0=performance.now();
+}
+hold($('ring'),1500,p=>$('fill').style.strokeDashoffset=289*(1-p),begin);
+
+// Scroll is time
+const idx=$('idx');
+PH.forEach((n,i)=>{const li=document.createElement('li'),b=document.createElement('button');
+  b.textContent='0'+(i+1)+' '+n;b.setAttribute('aria-label','Go to '+n);
+  b.onclick=()=>go(i);li.appendChild(b);idx.appendChild(li)});
+const btns=[...idx.querySelectorAll('button')];
+const cur=()=>Math.round(scrollY/maxScroll()*3);
+function go(i,instant){scrollTo({top:Math.max(0,Math.min(3,i))/3*maxScroll(),behavior:(REDUCE||instant)?'auto':'smooth'})}
+addEventListener('keydown',e=>{
+  if(!started)return;
+  if(['ArrowDown','ArrowRight'].includes(e.key)){e.preventDefault();go(cur()+1)}
+  if(['ArrowUp','ArrowLeft'].includes(e.key)){e.preventDefault();go(cur()-1)}
+  if(e.key==='m'||e.key==='M')muted=!muted;
+});
+// Local awareness: open on the matching hour
+(function(){const h=new Date().getHours();const i=h>=16&&h<19?0:h>=19&&h<23?1:(h>=23||h<3)?2:h<6?3:1;
+  history.scrollRestoration='manual';requestAnimationFrame(()=>{go(i,true);nightS=i/3})})();
+
+// Tap the glass: dive through it into the next part of the night
+let busy=false;
+addEventListener('click',async e=>{
+  if(e.target!==cv||!started||sleeping||busy||REDUCE)return;
+  busy=true;
+  await tween(1500,v=>{zoom=1+1.6*v;veil=v});
+  go((cur()+1)%4,true);
+  await tween(1800,v=>{zoom=2.6-1.6*v;veil=1-v});
+  zoom=1;veil=0;busy=false;
+});
+
+/* ============ SLEEP DESCENT ============ */
+let sleeping=false,sleepT0=0,sleepP=0,finished=false;
+hold($('sleep'),1200,p=>$('moon').style.fill=`rgba(201,212,255,${p*.6})`,()=>{
+  sleeping=true;sleepT0=performance.now();sleepP=0;finished=false;document.body.classList.add('sleeping');
+});
+function wake(e){
+  if(!sleeping||performance.now()-sleepT0<600)return;
+  sleeping=false;finished=false;sleepP=0;document.body.classList.remove('sleeping','night-end');
+  if(ctx)ctx.resume();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
+}
+['pointerdown','touchstart','keydown'].forEach(n=>addEventListener(n,wake,{passive:true}));
+
+/* ============ INIT / RENDER LOOP ============ */
+let last=performance.now(),tt=0,flash=0,zoom=1,veil=0,nightS=.33,rainV=.5,raf,fr=0,active=-1;
+function breath(now){const ph=((now/1000)%10)/10;return ph<.4?ease(ph/.4):1-ease((ph-.4)/.6)} // 4 s in, 6 s out
+function frame(now){
+  raf=requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(sleeping)sleepP=Math.min(1,(now-sleepT0)/(DESCENT_SEC*1000));
+  const slow=(REDUCE?.4:1)*(1-.85*sleepP);
+  tt+=dt*slow;flash*=Math.pow(.02,dt);
+  const r=scrollY/maxScroll();nightS+=(r-nightS)*.04;
+  const f=nightS*3,i0=Math.min(2,Math.floor(f)),rt=RAIN[i0]+(RAIN[i0+1]-RAIN[i0])*(f-i0);
+  rainV+=(rt-rainV)*.03;
+  const fade=started?Math.min(1,(now-t0)/8000):0;
+  const b=breath(now);
+  // breath: ring, typography weight, gentle master swell
+  br.style.transform=`translate(${px}px,${py}px) translate(-50%,-50%) scale(${.75+.55*b})`;
+  $('word').style.fontWeight=Math.round(100+100*b);
+  if(ctx){
+    breathG.gain.setTargetAtTime(.935+.065*b,ctx.currentTime,.3);
+    const e=ease(sleepP);master.gain.setTargetAtTime(muted||finished?0:1-e,ctx.currentTime,.5);
+  }
+  const a=cur();if(a!==active){active=a;btns.forEach((x,i)=>x.setAttribute('aria-current',i===a))}
+  if(gl){
+    if(++fr%12===0){fx.fillStyle='rgba(255,255,255,.02)';fx.fillRect(0,0,256,256)} // fog slowly returns
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fc);
+    gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.T,tt+20);gl.uniform1f(U.rain,rainV*(.15+.85*fade));
+    gl.uniform1f(U.night,nightS);gl.uniform1f(U.flash,flash);
+    gl.uniform1f(U.dark,Math.max(0,ease(sleepP)*.97-.03*b*sleepP));gl.uniform1f(U.zoom,zoom);gl.uniform1f(U.veil,veil);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  if(sleepP>=1&&!finished){ // end of descent: silence, black screen, stop rendering
+    finished=true;document.body.classList.add('night-end');
+    setTimeout(()=>{if(finished){cancelAnimationFrame(raf);if(ctx)ctx.suspend()}},4500);
+  }
+}
+resize();raf=requestAnimationFrame(frame);
+</script>
+</body>
+</html>
