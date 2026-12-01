@@ -1,0 +1,2958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<title>NOCTIS — a night, uninterrupted</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Cormorant+Garamond:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#05070d;
+    --indigo:#101a36;
+    --mist:rgba(220,234,255,.78);
+    --quiet:rgba(198,216,242,.38);
+    --faint:rgba(198,216,242,.16);
+    --cyan:#88e6ff;
+    --magenta:#ff66bd;
+    --amber:#ffb768;
+    --ease:cubic-bezier(.19,1,.22,1);
+  }
+
+  *{box-sizing:border-box}
+  html{background:var(--ink);height:100%}
+  body{
+    margin:0;min-height:100%;background:var(--ink);color:var(--mist);
+    font-family:"Inter",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+    font-weight:300;overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    overscroll-behavior-y:none;
+  }
+  body::-webkit-scrollbar{width:0;height:0}
+  ::selection{background:rgba(136,230,255,.18);color:#fff}
+
+  button{
+    appearance:none;-webkit-appearance:none;border:0;background:none;
+    color:inherit;font:inherit;padding:0;margin:0;
+  }
+  button:focus-visible,[tabindex]:focus-visible{
+    outline:1px solid rgba(158,226,255,.8);outline-offset:8px;border-radius:999px;
+  }
+  .sr-only{
+    position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+
+  #scroll-space{height:500vh;width:100%;pointer-events:none}
+
+  #stage{position:fixed;inset:0;z-index:1;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;outline:none}
+
+  /* — quiet interface — */
+  #wordmark{
+    position:absolute;z-index:3;left:-7vw;top:20vh;width:136vw;
+    height:56vh;pointer-events:none;user-select:none;
+    font-family:"Inter",sans-serif;font-weight:100;
+    font-size:clamp(10rem,27vw,35rem);line-height:.7;letter-spacing:-.085em;
+    color:rgba(194,218,255,.065);
+    -webkit-text-stroke:.65px rgba(202,226,255,.12);
+    text-shadow:0 0 90px rgba(87,167,255,.10),0 0 220px rgba(126,80,255,.07);
+    mix-blend-mode:screen;filter:blur(.15px);
+    transition:opacity 5s var(--ease),filter 5s var(--ease);
+    white-space:nowrap;
+  }
+  #wordmark .base,#wordmark .rain{
+    position:absolute;inset:0;display:block;white-space:nowrap;
+  }
+  #wordmark .rain{
+    color:transparent;
+    background-image:repeating-linear-gradient(180deg,transparent 0 15px,rgba(154,211,255,.26) 17px,transparent 19px 34px);
+    background-size:100% 210%;
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-stroke:.8px rgba(154,211,255,.28);
+    opacity:.26;animation:letterRain 7.5s linear infinite;
+    filter:blur(.2px);
+  }
+  @keyframes letterRain{from{background-position:0 -35%}to{background-position:0 35%}}
+  #wordmark .fog{
+    position:absolute;left:0;right:0;bottom:-8%;height:44%;
+    background:radial-gradient(ellipse at 50% 100%,rgba(156,181,213,.10),transparent 67%);
+    filter:blur(18px);opacity:.8;
+  }
+
+  .ui{transition:opacity 2.4s var(--ease),transform 2.4s var(--ease)}
+  body:not(.begun) .ui{opacity:0!important;pointer-events:none!important}
+
+  #scene-index{
+    position:absolute;z-index:14;right:max(18px,env(safe-area-inset-right));
+    top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:25px;align-items:flex-end;
+    pointer-events:auto;
+  }
+  .scene-link{
+    writing-mode:vertical-rl;text-orientation:mixed;
+    font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;
+    color:rgba(205,225,250,.30);padding:7px 0;
+    transition:color 1.1s var(--ease),opacity 1.1s var(--ease);
+    position:relative;line-height:1;
+  }
+  .scene-link:hover{color:rgba(224,238,255,.64)}
+  .scene-link.active{color:rgba(239,247,255,.94)}
+  .scene-link.active::before{
+    content:"";position:absolute;right:-10px;top:4px;bottom:4px;width:1px;
+    background:linear-gradient(transparent,rgba(173,232,255,.8),transparent);
+    box-shadow:0 0 12px rgba(110,222,255,.5);
+  }
+
+  #time-index{
+    position:absolute;z-index:13;left:max(20px,env(safe-area-inset-left));
+    top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:22px;pointer-events:none;
+  }
+  .time-mark{
+    font-size:8.5px;letter-spacing:.32em;text-transform:uppercase;
+    color:rgba(190,210,235,.20);display:flex;align-items:center;gap:10px;
+    transition:color 1.2s var(--ease);
+  }
+  .time-mark::before{content:"";width:14px;height:1px;background:currentColor;opacity:.55}
+  .time-mark.active{color:rgba(222,238,255,.68)}
+  .time-mark.active::before{width:27px}
+
+  #hud{position:absolute;inset:0;z-index:12;pointer-events:none}
+  #hud > *{pointer-events:auto}
+
+  #identity{
+    position:absolute;top:max(22px,env(safe-area-inset-top));
+    left:max(23px,env(safe-area-inset-left));
+    display:flex;flex-direction:column;gap:7px;
+    font-size:8.5px;letter-spacing:.3em;text-transform:uppercase;
+    color:rgba(209,228,252,.40);line-height:1.4;
+  }
+  #identity strong{font-weight:450;color:rgba(236,245,255,.78);letter-spacing:.38em}
+  #identity span{color:rgba(198,220,244,.26)}
+
+  #phase{
+    position:absolute;top:max(22px,env(safe-area-inset-top));
+    right:max(26px,env(safe-area-inset-right));
+    text-align:right;font-size:8.5px;letter-spacing:.3em;
+    text-transform:uppercase;color:rgba(209,229,252,.35);line-height:1.6;
+  }
+  #phase .phase-name{display:block;color:rgba(235,246,255,.72)}
+  #local-clock{font-variant-numeric:tabular-nums;color:rgba(191,216,244,.26)}
+
+  #voice-toggle{
+    position:absolute;left:max(23px,env(safe-area-inset-left));
+    bottom:max(24px,env(safe-area-inset-bottom));
+    font-size:8.5px;letter-spacing:.28em;text-transform:uppercase;
+    color:rgba(199,221,245,.28);display:flex;align-items:center;gap:9px;
+    transition:color 1.2s var(--ease),opacity 2.5s var(--ease);
+    line-height:1;padding:8px 0;
+  }
+  #voice-toggle::before{
+    content:"";width:4px;height:4px;border-radius:50%;
+    background:currentColor;box-shadow:0 0 8px currentColor;
+    transition:background 1s,box-shadow 1s;
+  }
+  #voice-toggle:hover{color:rgba(220,238,255,.58)}
+  #voice-toggle.active{color:rgba(147,234,255,.65)}
+  #voice-toggle.active::before{background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+
+  #glass-hint{
+    position:absolute;left:50%;bottom:max(106px,calc(env(safe-area-inset-bottom) + 96px));
+    transform:translateX(-50%);font-size:8px;letter-spacing:.34em;
+    text-transform:uppercase;color:rgba(207,228,252,.28);
+    pointer-events:none;white-space:nowrap;transition:opacity 2s var(--ease);
+  }
+
+  #scroll-hint{
+    position:absolute;right:max(21px,env(safe-area-inset-right));
+    bottom:max(25px,env(safe-area-inset-bottom));
+    font-size:8px;letter-spacing:.3em;text-transform:uppercase;
+    color:rgba(199,221,245,.24);pointer-events:none;text-align:right;
+    transition:opacity 1.8s var(--ease);line-height:1.7;
+  }
+  #scroll-hint .line{
+    display:block;width:1px;height:25px;margin:8px 0 0 auto;
+    background:linear-gradient(rgba(190,231,255,.35),transparent);
+    animation:hintDrop 3.2s var(--ease) infinite;
+  }
+  @keyframes hintDrop{0%,100%{opacity:.16;transform:scaleY(.45);transform-origin:top}50%{opacity:.75;transform:scaleY(1);transform-origin:top}}
+
+  #mixer-hint{
+    position:absolute;left:50%;bottom:max(106px,calc(env(safe-area-inset-bottom) + 96px));
+    transform:translateX(-50%);font-size:8px;letter-spacing:.3em;
+    text-transform:uppercase;color:rgba(204,227,250,.34);
+    opacity:0;pointer-events:none;white-space:nowrap;
+    transition:opacity 2s var(--ease);text-align:center;line-height:1.8;
+  }
+  #mixer-hint.show{opacity:1}
+
+  #sleep-btn{
+    position:absolute;left:50%;bottom:max(15px,env(safe-area-inset-bottom));
+    width:58px;height:58px;transform:translateX(-50%);
+    display:grid;place-items:center;border-radius:50%;
+    color:rgba(218,236,255,.46);touch-action:none;
+    transition:opacity 2.5s var(--ease),color 1s;
+  }
+  #sleep-btn:hover{color:rgba(238,248,255,.8)}
+  #sleep-btn svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+  #sleep-btn circle{fill:none;stroke-width:.75}
+  #sleep-btn .sleep-ring-bg{stroke:rgba(190,218,246,.11)}
+  #sleep-btn .sleep-ring-fill{stroke:rgba(174,230,255,.7);stroke-linecap:round;stroke-dasharray:144.5;stroke-dashoffset:144.5}
+  #sleep-btn .crescent{
+    width:23px;height:23px;border-radius:50%;
+    background:radial-gradient(circle at 69% 50%,transparent 0 43%,currentColor 45% 100%);
+    filter:drop-shadow(0 0 7px rgba(150,220,255,.2));transform:rotate(-16deg);
+  }
+  #sleep-btn .sleep-word{
+    position:absolute;top:64px;left:50%;transform:translateX(-50%);
+    font-size:7.5px;letter-spacing:.36em;text-transform:uppercase;
+    color:rgba(199,221,245,.25);white-space:nowrap;
+  }
+
+  #weather{
+    position:absolute;z-index:22;left:max(23px,env(safe-area-inset-left));
+    bottom:max(70px,calc(env(safe-area-inset-bottom) + 58px));
+    transform:translateY(8px);
+    display:flex;flex-direction:column;align-items:flex-start;gap:9px;
+    font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;
+    color:rgba(214,234,255,.48);opacity:0;pointer-events:none;
+    transition:opacity 1.8s var(--ease),transform 1.8s var(--ease);
+    white-space:nowrap;text-align:left;
+  }
+  #weather.show{opacity:1;transform:translateY(0);pointer-events:auto}
+  #weather .weather-actions{display:flex;gap:22px;align-items:center}
+  #weather button{
+    font-size:8px;letter-spacing:.25em;text-transform:uppercase;
+    color:rgba(196,228,255,.38);padding:6px 2px;
+    transition:color .8s;
+  }
+  #weather button:hover{color:rgba(231,246,255,.9)}
+
+  #sleep-pulse{
+    position:absolute;left:50%;top:50%;width:84px;height:84px;
+    margin:-42px 0 0 -42px;border-radius:50%;
+    border:1px solid rgba(176,228,255,.20);opacity:0;
+    pointer-events:none;z-index:18;
+    animation:sleepBreath 10s ease-in-out infinite;
+  }
+  @keyframes sleepBreath{0%,100%{transform:scale(.82);opacity:.08}45%{transform:scale(1.18);opacity:.34}}
+
+  #veil{
+    position:absolute;inset:0;z-index:34;pointer-events:none;opacity:0;
+    background:radial-gradient(circle at var(--vx,50%) var(--vy,45%),rgba(214,240,255,.98),rgba(90,155,225,.55) 22%,rgba(5,8,16,.9) 64%);
+    mix-blend-mode:screen;
+  }
+  #dark-wash{
+    position:absolute;inset:0;z-index:17;background:#000;opacity:0;
+    pointer-events:none;transition:opacity 4s linear;
+  }
+
+  #grain{
+    position:fixed;inset:-10%;z-index:130;pointer-events:none;opacity:.045;
+    mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
+    background-size:180px 180px;animation:grainShift 7s steps(8) infinite;
+  }
+  @keyframes grainShift{
+    0%{transform:translate(0,0)}20%{transform:translate(-2%,1%)}40%{transform:translate(1%,-2%)}
+    60%{transform:translate(-1%,2%)}80%{transform:translate(2%,-1%)}100%{transform:translate(0,0)}
+  }
+
+  /* — entry ritual — */
+  #entry{
+    position:fixed;inset:0;z-index:100;background:rgba(3,5,10,.955);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transition:opacity 2.6s var(--ease);touch-action:none;
+  }
+  #entry.gone{opacity:0;pointer-events:none}
+  #entry .recommend{
+    position:absolute;top:max(8vh,calc(env(safe-area-inset-top) + 34px));
+    font-size:8.5px;letter-spacing:.32em;text-transform:uppercase;
+    color:rgba(212,232,255,.38);text-align:center;
+  }
+  #entry .entry-foot{
+    position:absolute;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 30px));
+    font-size:7.5px;letter-spacing:.35em;text-transform:uppercase;
+    color:rgba(196,218,242,.22);text-align:center;
+  }
+  #hold-btn{
+    width:170px;height:170px;border-radius:50%;position:relative;
+    display:grid;place-items:center;touch-action:none;color:rgba(217,236,255,.55);
+  }
+  #hold-btn svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
+  #hold-btn circle{fill:none;stroke-width:.8}
+  #hold-btn .ring-bg{stroke:rgba(193,220,247,.11)}
+  #hold-btn .ring-fill{
+    stroke:rgba(170,231,255,.75);stroke-linecap:round;
+    stroke-dasharray:383.3;stroke-dashoffset:383.3;
+    filter:drop-shadow(0 0 6px rgba(124,226,255,.55));
+  }
+  #hold-btn .hold-inner{
+    display:flex;flex-direction:column;align-items:center;gap:9px;
+    transform:translateZ(0);
+  }
+  #hold-btn .hold-moon{
+    width:28px;height:28px;border-radius:50%;
+    background:radial-gradient(circle at 69% 50%,transparent 0 44%,rgba(220,239,255,.8) 46% 100%);
+    filter:drop-shadow(0 0 10px rgba(140,224,255,.24));transform:rotate(-16deg);
+    transition:transform 1.5s var(--ease),filter 1.5s;
+  }
+  #hold-btn:hover .hold-moon{filter:drop-shadow(0 0 18px rgba(140,224,255,.45))}
+  #hold-btn .hold-word{font-size:8px;letter-spacing:.34em;text-transform:uppercase;color:rgba(218,237,255,.42)}
+  #entry .entry-sub{
+    margin-top:38px;font-size:8px;letter-spacing:.28em;
+    text-transform:uppercase;color:rgba(205,227,250,.24);text-align:center;
+  }
+  #entry .entry-mini{
+    margin-top:12px;font-size:9px;letter-spacing:.16em;text-transform:uppercase;
+    color:rgba(199,222,246,.17);text-align:center;line-height:1.7;
+  }
+
+  #final-black{
+    position:fixed;inset:0;z-index:120;background:#000;opacity:0;
+    pointer-events:none;transition:opacity 4.5s linear;
+  }
+  #final-black.show{opacity:1;pointer-events:auto}
+
+  /* — custom cursor — */
+  #cursor{
+    position:fixed;left:0;top:0;z-index:140;width:38px;height:38px;
+    margin:-19px 0 0 -19px;pointer-events:none;opacity:0;
+    display:none;mix-blend-mode:screen;
+    transition:opacity .7s var(--ease);
+  }
+  #cursor .ring{
+    position:absolute;inset:0;border:1px solid rgba(176,233,255,.42);
+    border-radius:50%;box-shadow:0 0 18px rgba(122,223,255,.12),inset 0 0 12px rgba(122,223,255,.05);
+    transition:border-color .4s,background .4s;
+  }
+  #cursor .dot{
+    position:absolute;left:50%;top:50%;width:3px;height:3px;
+    margin:-1.5px 0 0 -1.5px;border-radius:50%;
+    background:rgba(215,243,255,.75);box-shadow:0 0 7px rgba(170,235,255,.8);
+  }
+  #cursor.down .ring{border-color:rgba(210,246,255,.8);background:rgba(170,235,255,.05)}
+  @media (pointer:fine){
+    body.cursor-ready,body.cursor-ready *{cursor:none!important}
+    #cursor{display:block}
+  }
+
+  body.descending #scene-index,body.descending #time-index,body.descending #identity,
+  body.descending #phase,body.descending #voice-toggle,body.descending #glass-hint,
+  body.descending #scroll-hint,body.descending #mixer-hint,body.descending #sleep-btn,
+  body.descending #weather{
+    opacity:0!important;pointer-events:none!important;transition:opacity 5s var(--ease)!important;
+  }
+  body.descending #wordmark{opacity:.018;filter:blur(5px);transition:opacity 8s var(--ease),filter 8s var(--ease)}
+  body.mixer-on #wordmark{opacity:.42;filter:blur(.6px)}
+  body.descending #sleep-pulse{opacity:.35}
+  body.descending #cursor{opacity:0!important}
+  body.asleep-final #grain{opacity:0}
+  body.asleep-final #dark-wash{opacity:1}
+  body.asleep-final #stage{filter:brightness(0)}
+
+  @media (max-width:720px){
+    #wordmark{top:23vh;left:-13vw;width:152vw;font-size:clamp(8rem,34vw,19rem)}
+    #scene-index{right:11px;gap:17px}
+    .scene-link{font-size:8.5px;letter-spacing:.23em;padding:8px 0}
+    #time-index{display:none}
+    #voice-toggle{font-size:7.5px;letter-spacing:.2em;bottom:max(18px,env(safe-area-inset-bottom))}
+    #scroll-hint{display:none}
+    #glass-hint,#mixer-hint{bottom:max(96px,calc(env(safe-area-inset-bottom) + 88px));font-size:7.5px;letter-spacing:.24em}
+    #phase{font-size:7.5px;letter-spacing:.22em}
+    #identity{font-size:7.5px;letter-spacing:.22em}
+    #sleep-btn .sleep-word{display:none}
+    #weather{top:max(74px,calc(env(safe-area-inset-top) + 62px));bottom:auto;left:max(20px,env(safe-area-inset-left));white-space:normal;width:80vw;font-size:7.5px;letter-spacing:.16em}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #grain{animation:none}
+    #wordmark .rain{animation:none}
+    #scroll-hint .line{animation:none;opacity:.35}
+    #sleep-pulse{animation:none;opacity:.18}
+    *{scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+<div id="scroll-space" aria-hidden="true"></div>
+
+<main id="stage" aria-label="NOCTIS, an uninterrupted night">
+  <canvas id="gl" aria-label="A rainy window over a neon city. Drag to clear the fog. Tap a large raindrop to move through it."></canvas>
+
+  <div id="wordmark" aria-hidden="true">
+    <span class="base">NOCTIS</span>
+    <span class="rain">NOCTIS</span>
+    <span class="fog"></span>
+  </div>
+
+  <div id="time-index" class="ui" aria-hidden="true">
+    <span class="time-mark" data-time="0">Dusk</span>
+    <span class="time-mark" data-time="1">Evening</span>
+    <span class="time-mark" data-time="2">Midnight</span>
+    <span class="time-mark" data-time="3">4 a.m.</span>
+  </div>
+
+  <nav id="scene-index" class="ui" aria-label="Night scenes">
+    <button class="scene-link active" data-scene="0" aria-label="Go to scene one, Tokyo Rain" aria-current="true">01 Tokyo Rain</button>
+    <button class="scene-link" data-scene="1" aria-label="Go to scene two, Forest Cabin">02 Forest Cabin</button>
+    <button class="scene-link" data-scene="2" aria-label="Go to scene three, Ocean Shore">03 Ocean Shore</button>
+  </nav>
+
+  <div id="hud">
+    <div id="identity" class="ui" aria-hidden="true">
+      <strong>NOCTIS</strong>
+      <span>35.6762° N &nbsp; 139.6503° E</span>
+    </div>
+
+    <div id="phase" class="ui" aria-hidden="true">
+      <span class="phase-name">Dusk</span>
+      <span id="local-clock">00:00</span>
+    </div>
+
+    <button id="voice-toggle" class="ui" aria-pressed="false">
+      Breathe with me
+    </button>
+
+    <div id="glass-hint" class="ui">Drag the glass to clear the fog</div>
+    <div id="scroll-hint" class="ui" aria-hidden="true">Scroll through the night<span class="line"></span></div>
+    <div id="mixer-hint" aria-hidden="true">Drag a sound &nbsp;·&nbsp; double-tap to hush</div>
+
+    <button id="sleep-btn" class="ui" aria-label="Press and hold to begin the sleep descent">
+      <svg viewBox="0 0 58 58" aria-hidden="true">
+        <circle class="sleep-ring-bg" cx="29" cy="29" r="23"></circle>
+        <circle class="sleep-ring-fill" cx="29" cy="29" r="23"></circle>
+      </svg>
+      <span class="crescent" aria-hidden="true"></span>
+      <span class="sleep-word" aria-hidden="true">Sleep</span>
+    </button>
+
+    <div id="weather" role="group" aria-label="Use local weather">
+      <span>Match the weather outside?</span>
+      <span class="weather-actions">
+        <button id="weather-yes">Allow</button>
+        <button id="weather-no">Not now</button>
+      </span>
+    </div>
+
+    <div id="sleep-pulse" aria-hidden="true"></div>
+  </div>
+
+  <div id="veil" aria-hidden="true"></div>
+  <div id="dark-wash" aria-hidden="true"></div>
+  <div id="grain" aria-hidden="true"></div>
+  <div id="final-black" aria-hidden="true"></div>
+
+  <div id="cursor" aria-hidden="true"><span class="ring"></span><span class="dot"></span></div>
+</main>
+
+<section id="entry" aria-label="Begin the night">
+  <div class="recommend">Headphones recommended.</div>
+  <button id="hold-btn" aria-label="Press and hold for a moment to begin" aria-describedby="hold-help">
+    <svg viewBox="0 0 122 122" aria-hidden="true">
+      <circle class="ring-bg" cx="61" cy="61" r="61"></circle>
+      <circle class="ring-fill" cx="61" cy="61" r="61"></circle>
+    </svg>
+    <span class="hold-inner">
+      <span class="hold-moon" aria-hidden="true"></span>
+      <span class="hold-word">Hold</span>
+    </span>
+  </button>
+  <div class="entry-sub" id="hold-help">Hold to begin</div>
+  <div class="entry-mini">No controls. No notifications.<br>Just the night.</div>
+</section>
+
+<div id="status" class="sr-only" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     CONFIG
+     ========================================================= */
+
+  const QUERY = new URLSearchParams(location.search);
+  const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const CONFIG = {
+    entryHoldMs: 1500,
+    sleepHoldMs: 1550,
+    sleepDurationMs: QUERY.get('fast') === '1' ? 60000 : 20 * 60 * 1000,
+    thunderBanMs: 90000,
+    rainAudioFadeMs: 8000,
+    rainVisualFadeMs: 9000,
+    masterLevel: 0.52,
+    breathInhale: 4.0,
+    breathExhale: 6.0,
+    reducedMotion: REDUCED,
+    maxDpr: 2,
+    lowPower: (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+      window.innerWidth < 680,
+    fogRestore: REDUCED ? 0.00080 : 0.00042
+  };
+
+  /*
+    SOUNDS — drop your seamless loop recordings here.
+    Put the files beside index.html in an "audio" folder. All files are optional:
+    if a fetch or decode fails, NOCTIS quietly synthesises that layer in Web Audio.
+    Keep every file seamless, roughly 8–30 seconds, normalised to about -18 LUFS.
+  */
+  const SOUNDS = {
+    rain:    { url: 'audio/rain.mp3',    label: 'Rain',          pos: [ 0.0,  3.8,  0.0], gain: 0.60, color: 0x7bdcff, filter: ['highpass', 420, 0.5] },
+    thunder: { url: 'audio/thunder.mp3', label: 'Thunder',       pos: [ 2.4,  3.1, -2.4], gain: 0.46, color: 0xa7b8ff, filter: ['lowpass',  360, 0.7] },
+    wind:    { url: 'audio/wind.mp3',    label: 'Wind',          pos: [ 0.0,  0.3,  4.4], gain: 0.40, color: 0x6ec9c0, filter: ['lowpass',  720, 0.6] },
+    river:   { url: 'audio/river.mp3',   label: 'River',         pos: [-4.5, -0.5,  0.6], gain: 0.33, color: 0x6f9dff, filter: ['bandpass', 640, 0.55] },
+    fire:    { url: 'audio/fire.mp3',    label: 'Fire',          pos: [ 2.1, -1.3,  2.0], gain: 0.38, color: 0xffa95c, filter: ['highpass', 280, 0.6] },
+    insects: { url: 'audio/insects.mp3', label: 'Night Insects', pos: [-2.2,  2.4, -3.1], gain: 0.26, color: 0x9ee17b, filter: ['highpass', 1900, 0.6] },
+    city:    { url: 'audio/city.mp3',    label: 'Distant City',  pos: [ 4.2,  0.3, -1.2], gain: 0.31, color: 0xff6cc8, filter: ['lowpass', 1200, 0.6] }
+  };
+
+  const STATE = {
+    started: false,
+    begunAt: 0,
+    progress: 0,
+    localProgress: initialProgressFromClock(),
+    scene: 0,
+    visualRain: 0,
+    weatherRain: 1,
+    weatherStars: 0,
+    weatherKnown: false,
+    rainingNearby: false,
+    dives: 0,
+    diving: false,
+    wiping: false,
+    lastWipe: 0,
+    wipedOnce: false,
+    mutedAll: false,
+    thunderUnlocked: false,
+    sleeping: false,
+    sleepStart: 0,
+    sleepProgress: 0,
+    asleepFinal: false,
+    renderPaused: false,
+    renderRaf: 0,
+    lastFrame: 0,
+    mixerAlpha: 0,
+    mixerActive: false,
+    mixerTouched: false,
+    mixerHudScale: 1,
+    mixerLabelScale: 1,
+    draggedOrb: null,
+    orbPointerId: null,
+    lastOrbTap: { key: '', at: 0 },
+    pointer: { x: 0, y: 0, sx: 0, sy: 0, down: false, moved: 0, downX: 0, downY: 0, downAt: 0 },
+    breath: { t: 0, wave: -1, inhale: CONFIG.breathInhale, exhale: CONFIG.breathExhale, mic: null, active: false, lastInhale: 0, rms: 0, smoothed: 0 },
+    lightning: { due: 0, timer: 0 },
+    uniformsTime: 0,
+    lastUiUpdate: 0,
+    statusTimer: 0
+  };
+
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+  const smoothstep = (a, b, x) => {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const easeInOutSine = t => -(Math.cos(Math.PI * t) - 1) / 2;
+
+  const dom = {
+    stage: $('#stage'),
+    canvas: $('#gl'),
+    entry: $('#entry'),
+    hold: $('#hold-btn'),
+    holdRing: $('#hold-btn .ring-fill'),
+    wordmark: $('#wordmark'),
+    sceneLinks: $$('.scene-link'),
+    timeMarks: $$('.time-mark'),
+    phaseName: $('#phase .phase-name'),
+    localClock: $('#local-clock'),
+    glassHint: $('#glass-hint'),
+    scrollHint: $('#scroll-hint'),
+    mixerHint: $('#mixer-hint'),
+    voice: $('#voice-toggle'),
+    sleep: $('#sleep-btn'),
+    sleepRing: $('#sleep-btn .sleep-ring-fill'),
+    weather: $('#weather'),
+    weatherYes: $('#weather-yes'),
+    weatherNo: $('#weather-no'),
+    cursor: $('#cursor'),
+    veil: $('#veil'),
+    darkWash: $('#dark-wash'),
+    finalBlack: $('#final-black'),
+    status: $('#status'),
+    sleepPulse: $('#sleep-pulse')
+  };
+
+  function initialProgressFromClock() {
+    const h = new Date().getHours() + new Date().getMinutes() / 60;
+    if (h >= 19 && h < 21.5) return 0.27;          // Evening
+    if (h >= 21.5 && h < 23.5) return 0.43;        // Late evening
+    if (h >= 23.5 || h < 4) return 0.61;           // Midnight
+    if (h >= 4 && h < 6.2) return 0.92;            // 4 a.m. / Ocean Shore
+    if (h >= 17 && h < 19) return 0.12;            // Dusk
+    return 0.08;                                    // Daytime opens at the quiet edge of dusk
+  }
+
+  function announce(text) {
+    dom.status.textContent = '';
+    clearTimeout(STATE.statusTimer);
+    STATE.statusTimer = setTimeout(() => { dom.status.textContent = text; }, 30);
+  }
+
+  function showStatus(text) {
+    announce(text);
+  }
+
+  /* =========================================================
+     AUDIO ENGINE
+     ========================================================= */
+
+  const audio = {
+    ctx: null,
+    ready: false,
+    bus: null,
+    master: null,
+    compressor: null,
+    convolver: null,
+    reverbSend: null,
+    wet: null,
+    sounds: new Map(),
+    lastMasterAt: 0,
+    sleepFactor: 1,
+    thunderOn: false,
+    assetLoads: [],
+
+    prime() {
+      // Called during the literal pointerdown so mobile browsers allow audio later.
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      try {
+        this.ctx = new Ctx({ latencyHint: 'interactive' });
+        this.ctx.resume().catch(() => {});
+      } catch (err) {
+        this.ctx = null;
+      }
+    },
+
+    async start() {
+      if (this.ready) {
+        if (this.ctx && this.ctx.state === 'suspended') await this.ctx.resume();
+        return;
+      }
+      if (!this.ctx) this.prime();
+      if (!this.ctx) return;
+      if (this.ctx.state === 'suspended') {
+        try { await this.ctx.resume(); } catch (err) {}
+      }
+      this.buildGraph();
+      this.buildChannels();
+      this.ready = true;
+      this.loadAssets();
+      this.scheduleDrifts();
+    },
+
+    buildGraph() {
+      const ctx = this.ctx;
+      this.bus = ctx.createGain();
+      this.bus.gain.value = 1;
+
+      this.compressor = ctx.createDynamicsCompressor();
+      this.compressor.threshold.value = -23;
+      this.compressor.knee.value = 22;
+      this.compressor.ratio.value = 2.4;
+      this.compressor.attack.value = 0.18;
+      this.compressor.release.value = 0.8;
+
+      this.master = ctx.createGain();
+      this.master.gain.value = 0.0001;
+
+      this.convolver = ctx.createConvolver();
+      this.convolver.buffer = this.makeImpulse(3.4);
+      this.reverbSend = ctx.createGain();
+      this.reverbSend.gain.value = 0.16;
+      this.wet = ctx.createGain();
+      this.wet.gain.value = 0.32;
+
+      this.bus.connect(this.compressor);
+      this.bus.connect(this.reverbSend);
+      this.reverbSend.connect(this.convolver);
+      this.convolver.connect(this.wet);
+      this.wet.connect(this.compressor);
+      this.compressor.connect(this.master);
+      this.master.connect(ctx.destination);
+
+      const now = ctx.currentTime;
+      this.master.gain.setValueAtTime(0.0001, now);
+      this.master.gain.exponentialRampToValueAtTime(CONFIG.masterLevel, now + 4.0);
+
+      this.setListener();
+    },
+
+    setListener() {
+      const l = this.ctx.listener;
+      const t = this.ctx.currentTime;
+      if (l.positionX) {
+        l.positionX.setValueAtTime(0, t); l.positionY.setValueAtTime(0, t); l.positionZ.setValueAtTime(0, t);
+        l.forwardX.setValueAtTime(0, t); l.forwardY.setValueAtTime(0, t); l.forwardZ.setValueAtTime(-1, t);
+        l.upX.setValueAtTime(0, t); l.upY.setValueAtTime(1, t); l.upZ.setValueAtTime(0, t);
+      } else {
+        l.setPosition(0, 0, 0);
+        l.setOrientation(0, 0, -1, 0, 1, 0);
+      }
+    },
+
+    makeImpulse(seconds) {
+      const rate = this.ctx.sampleRate;
+      const length = Math.floor(rate * seconds);
+      const impulse = this.ctx.createBuffer(2, length, rate);
+      for (let c = 0; c < 2; c++) {
+        const data = impulse.getChannelData(c);
+        for (let i = 0; i < length; i++) {
+          const t = i / length;
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.35) * (0.55 + 0.45 * Math.sin(i * 0.0007 + c));
+        }
+      }
+      return impulse;
+    },
+
+    buildChannels() {
+      for (const [key, cfg] of Object.entries(SOUNDS)) {
+        const ctx = this.ctx;
+        const panner = ctx.createPanner();
+        panner.panningModel = 'HRTF';
+        panner.distanceModel = 'inverse';
+        panner.refDistance = 2.7;
+        panner.maxDistance = 28;
+        panner.rolloffFactor = 0.95;
+        panner.coneInnerAngle = 360;
+        this.setPanner(panner, cfg.pos);
+
+        const volume = ctx.createGain();
+        volume.gain.value = 0.0001;
+
+        const drift = ctx.createGain();
+        drift.gain.value = 1;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = cfg.filter[0];
+        filter.frequency.value = cfg.filter[1];
+        filter.Q.value = cfg.filter[2];
+
+        filter.connect(drift);
+        drift.connect(volume);
+        volume.connect(panner);
+        panner.connect(this.bus);
+
+        const channel = {
+          key, cfg, panner, volume, drift, filter,
+          source: null, voiceGain: null,
+          target: cfg.gain,
+          muted: false,
+          started: false,
+          loadedBuffer: null,
+          timer: 0
+        };
+        this.sounds.set(key, channel);
+
+        // Thunder is intentionally absent until the 90-second grace period ends.
+        if (key !== 'thunder') {
+          this.startFallback(channel);
+          const fade = key === 'rain' ? CONFIG.rainAudioFadeMs / 1000 : 6.0;
+          volume.gain.setValueAtTime(0.0001, ctx.currentTime);
+          volume.gain.exponentialRampToValueAtTime(Math.max(0.0002, cfg.gain), ctx.currentTime + fade);
+        }
+      }
+    },
+
+    startFallback(channel) {
+      if (!this.ctx || channel.started) return;
+      try {
+        const buffer = makeFallbackBuffer(this.ctx, channel.key);
+        this.startSource(channel, buffer, true, 0.01);
+      } catch (err) {
+        // A silent night is still better than a broken one.
+      }
+    },
+
+    startSource(channel, buffer, isFallback, fade = 1.6) {
+      const ctx = this.ctx;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = 0;
+      source.loopEnd = buffer.duration;
+
+      const voiceGain = ctx.createGain();
+      voiceGain.gain.value = isFallback ? 1 : 0.0001;
+      source.connect(voiceGain);
+      voiceGain.connect(channel.filter);
+
+      const oldSource = channel.source;
+      const oldGain = channel.voiceGain;
+      channel.source = source;
+      channel.voiceGain = voiceGain;
+      channel.started = true;
+
+      const now = ctx.currentTime + 0.03;
+      source.start(now);
+      if (!isFallback) {
+        voiceGain.gain.setValueAtTime(0.0001, now);
+        voiceGain.gain.exponentialRampToValueAtTime(1, now + fade);
+      }
+      if (oldSource && oldGain) {
+        oldGain.gain.cancelScheduledValues(now);
+        oldGain.gain.setValueAtTime(Math.max(0.0001, oldGain.gain.value), now);
+        oldGain.gain.exponentialRampToValueAtTime(0.0001, now + fade);
+        try { oldSource.stop(now + fade + 0.1); } catch (err) {}
+      }
+    },
+
+    loadAssets() {
+      if (!this.ctx) return;
+      for (const [key, cfg] of Object.entries(SOUNDS)) {
+        const channel = this.sounds.get(key);
+        if (!channel) continue;
+        const p = this.fetchAndDecode(cfg.url).then(buffer => {
+          if (!buffer) return;
+          channel.loadedBuffer = buffer;
+          if (key === 'thunder') {
+            if (this.thunderOn) this.swapToLoaded(channel);
+            return;
+          }
+          this.swapToLoaded(channel);
+        }).catch(() => {});
+        this.assetLoads.push(p);
+      }
+    },
+
+    swapToLoaded(channel) {
+      if (!channel.loadedBuffer || !channel.started) return;
+      try { this.startSource(channel, channel.loadedBuffer, false, 2.2); } catch (err) {}
+    },
+
+    async fetchAndDecode(url) {
+      const ctrl = new AbortController();
+      const timeout = setTimeout(() => ctrl.abort(), 4500);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) return null;
+        const type = res.headers.get('content-type') || '';
+        if (type.includes('text/html')) return null;
+        const data = await res.arrayBuffer();
+        if (!data || data.byteLength < 64) return null;
+        return await this.ctx.decodeAudioData(data.slice(0));
+      } catch (err) {
+        return null;
+      } finally {
+        clearTimeout(timeout);
+      }
+    },
+
+    setPanner(panner, pos) {
+      const [x, y, z] = pos;
+      const t = this.ctx.currentTime;
+      if (panner.positionX) {
+        panner.positionX.setTargetAtTime(x, t, 0.03);
+        panner.positionY.setTargetAtTime(y, t, 0.03);
+        panner.positionZ.setTargetAtTime(z, t, 0.03);
+      } else {
+        panner.setPosition(x, y, z);
+      }
+    },
+
+    moveSound(key, pos) {
+      const ch = this.sounds.get(key);
+      if (!ch || !this.ctx) return;
+      this.setPanner(ch.panner, pos);
+    },
+
+    setSoundGain(key, value, time = 1.4) {
+      const ch = this.sounds.get(key);
+      if (!ch || !this.ctx) return;
+      ch.target = clamp(value, 0, 1.2);
+      const now = this.ctx.currentTime;
+      ch.volume.gain.cancelScheduledValues(now);
+      ch.volume.gain.setValueAtTime(Math.max(0.0001, ch.volume.gain.value), now);
+      if (ch.target <= 0.0001) {
+        ch.volume.gain.exponentialRampToValueAtTime(0.0001, now + time);
+      } else {
+        ch.volume.gain.exponentialRampToValueAtTime(ch.target, now + time);
+      }
+    },
+
+    toggleMute(key) {
+      const ch = this.sounds.get(key);
+      if (!ch) return false;
+      ch.muted = !ch.muted;
+      if (ch.muted) {
+        ch.preMuteTarget = ch.target;
+        this.setSoundGain(key, 0, 0.9);
+      } else {
+        this.setSoundGain(key, ch.preMuteTarget || ch.cfg.gain, 1.8);
+      }
+      return ch.muted;
+    },
+
+    enableThunder() {
+      if (this.thunderOn) return;
+      this.thunderOn = true;
+      this.startFallback(this.sounds.get('thunder'));
+      const ch = this.sounds.get('thunder');
+      if (ch) {
+        if (ch.loadedBuffer) this.swapToLoaded(ch);
+        this.setSoundGain('thunder', ch.target, 5.0);
+      }
+    },
+
+    playThunder(distance) {
+      if (!this.ready || !this.ctx) return;
+      const ch = this.sounds.get('thunder');
+      if (!ch || ch.muted) return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime + 0.02;
+      const t = clamp((distance - 500) / 5500, 0, 1);
+      const duration = lerp(3.4, 10.5, t);
+      const cutoff = lerp(1350, 115, Math.pow(t, 0.72));
+      const peak = lerp(0.86, 0.16, Math.pow(t, 0.72));
+
+      const source = ctx.createBufferSource();
+      source.buffer = makeThunderStrikeBuffer(ctx, duration, t);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(cutoff, now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(50, cutoff * 0.62), now + duration);
+      filter.Q.value = 0.55;
+
+      const envelope = ctx.createGain();
+      envelope.gain.setValueAtTime(0.0001, now);
+      envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), now + lerp(0.025, 0.20, t));
+      envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      source.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(ch.volume);
+      source.start(now);
+      source.stop(now + duration + 0.15);
+    },
+
+    scheduleDrifts() {
+      for (const [key, ch] of this.sounds) {
+        const drift = () => {
+          if (!this.ctx) return;
+          const target = rand(0.92, 1.08);
+          ch.drift.gain.setTargetAtTime(target, this.ctx.currentTime, rand(1.8, 3.4));
+          ch.timer = setTimeout(drift, rand(4200, 9800));
+        };
+        ch.timer = setTimeout(drift, rand(2200, 6000));
+      }
+    },
+
+    updateMaster(breathWave, sleepFactor, muted) {
+      if (!this.ready || !this.master) return;
+      const now = performance.now();
+      if (now - this.lastMasterAt < 70) return;
+      this.lastMasterAt = now;
+      const base = CONFIG.masterLevel * (1 + 0.07 * breathWave) * sleepFactor;
+      const target = muted ? 0.0001 : Math.max(0.0001, base);
+      this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.16);
+    },
+
+    fadeForSleep(progress) {
+      this.sleepFactor = Math.max(0.0001, 1 - smoothstep(0, 1, progress) * 1.0);
+    },
+
+    fadeToSilence(seconds = 5) {
+      if (!this.ready || !this.master) return;
+      const now = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setValueAtTime(Math.max(0.0001, this.master.gain.value), now);
+      this.master.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    },
+
+    restoreAfterSleep() {
+      if (!this.ready || !this.master) return;
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      const now = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setValueAtTime(0.0001, now);
+      this.master.gain.exponentialRampToValueAtTime(CONFIG.masterLevel, now + 7.0);
+      this.sleepFactor = 1;
+    },
+
+    stopMicBreath() {
+      const mic = STATE.breath.mic;
+      if (!mic) return;
+      try { mic.stream.getTracks().forEach(t => t.stop()); } catch (err) {}
+      try { mic.source.disconnect(); } catch (err) {}
+      STATE.breath.mic = null;
+      STATE.breath.active = false;
+      STATE.breath.lastInhale = 0;
+      dom.voice.classList.remove('active');
+      dom.voice.setAttribute('aria-pressed', 'false');
+      dom.voice.textContent = 'Breathe with me';
+    }
+  };
+
+  /* ---------- zero-asset synthesis ---------- */
+
+  function makeBufferWithLoop(ctx, seconds, sampler) {
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * seconds);
+    const buffer = ctx.createBuffer(2, length, rate);
+    const left = buffer.getChannelData(0);
+    const right = buffer.getChannelData(1);
+    for (let i = 0; i < length; i++) {
+      const t = i / rate;
+      left[i] = sampler(t, 0, i, length);
+      right[i] = sampler(t, 1, i, length);
+    }
+    // Soften the seam of every generated loop.
+    const seam = Math.min(Math.floor(rate * 0.28), Math.floor(length * 0.3));
+    for (let c = 0; c < 2; c++) {
+      const d = buffer.getChannelData(c);
+      for (let i = 0; i < seam; i++) {
+        const a = i / seam;
+        d[i] = d[i] * a + d[length - seam + i] * (1 - a);
+      }
+    }
+    return buffer;
+  }
+
+  function makeFallbackBuffer(ctx, key) {
+    if (key === 'rain') {
+      const prev = [0, 0], drop = [0, 0], dropEnv = [0, 0], dropPhase = [0, 0];
+      return makeBufferWithLoop(ctx, 9, (t, c) => {
+        const w = Math.random() * 2 - 1;
+        const high = w - prev[c] * 0.982;
+        prev[c] = w;
+        if (Math.random() < 0.000055) {
+          dropEnv[c] = rand(0.14, 0.55);
+          dropPhase[c] = rand(0, Math.PI * 2);
+        }
+        drop[c] = dropEnv[c] * Math.sin(dropPhase[c] += rand(1800, 4200) / ctx.sampleRate * Math.PI * 2);
+        dropEnv[c] *= 0.99965;
+        const wash = 0.55 + 0.45 * Math.sin(t * 0.33 + c * 1.6);
+        const distant = (Math.random() * 2 - 1) * 0.16;
+        return (high * 0.45 + w * 0.14 + distant) * wash + drop[c];
+      });
+    }
+
+    if (key === 'wind') {
+      const brown = [0, 0], gust = [0, 0];
+      return makeBufferWithLoop(ctx, 12, (t, c) => {
+        const w = Math.random() * 2 - 1;
+        brown[c] = (brown[c] + 0.018 * w) / 1.018;
+        gust[c] += (w - gust[c]) * 0.0009;
+        const mod = 0.30 + 0.40 * (0.5 + 0.5 * Math.sin(t * 0.21 + c * 2.2));
+        return (brown[c] * 2.5 + gust[c] * 0.18) * mod;
+      });
+    }
+
+    if (key === 'river') {
+      const brown = [0, 0], prev = [0, 0], gurgle = [0, 0], gEnv = [0, 0], gPhase = [0, 0];
+      return makeBufferWithLoop(ctx, 11, (t, c) => {
+        const w = Math.random() * 2 - 1;
+        brown[c] = (brown[c] + 0.035 * w) / 1.035;
+        const high = w - prev[c] * 0.91;
+        prev[c] = w;
+        if (Math.random() < 0.000022) { gEnv[c] = rand(0.1, 0.35); gPhase[c] = rand(0, 6.28); }
+        gurgle[c] = gEnv[c] * Math.sin(gPhase[c] += rand(90, 210) / ctx.sampleRate * 6.283);
+        gEnv[c] *= 0.9997;
+        return brown[c] * 1.45 + high * 0.20 + gurgle[c];
+      });
+    }
+
+    if (key === 'fire') {
+      const brown = [0, 0], crack = [0, 0];
+      return makeBufferWithLoop(ctx, 10, (t, c) => {
+        const w = Math.random() * 2 - 1;
+        brown[c] = (brown[c] + 0.055 * w) / 1.055;
+        if (Math.random() < 0.00038) crack[c] = rand(-0.7, 0.8);
+        crack[c] *= 0.996;
+        return brown[c] * 1.4 + crack[c] * 0.13 + w * 0.018;
+      });
+    }
+
+    if (key === 'insects') {
+      const chirp = [0, 0], phase = [0, 0], freq = [4200, 4600];
+      return makeBufferWithLoop(ctx, 9, (t, c) => {
+        if (Math.random() < 0.000017) {
+          chirp[c] = rand(0.08, 0.28);
+          freq[c] = rand(3200, 5200);
+          phase[c] = 0;
+        }
+        chirp[c] *= 0.99945;
+        phase[c] += freq[c] / ctx.sampleRate * Math.PI * 2;
+        const rep = 0.6 + 0.4 * Math.sin(t * 0.6 + c * 2.0);
+        return Math.sin(phase[c]) * chirp[c] * rep + (Math.random() * 2 - 1) * 0.002;
+      });
+    }
+
+    if (key === 'city') {
+      const brown = [0, 0], prev = [0, 0];
+      return makeBufferWithLoop(ctx, 14, (t, c) => {
+        const w = Math.random() * 2 - 1;
+        brown[c] = (brown[c] + 0.012 * w) / 1.012;
+        const air = w - prev[c] * 0.88;
+        prev[c] = w;
+        const hum = Math.sin(t * Math.PI * 2 * 55 + c * 0.3) * 0.018 +
+          Math.sin(t * Math.PI * 2 * 110 + c * 0.7) * 0.011 +
+          Math.sin(t * Math.PI * 2 * 165 + c * 1.1) * 0.005;
+        const swell = 0.55 + 0.45 * Math.sin(t * 0.18 + c * 1.7);
+        return (brown[c] * 0.8 + air * 0.045 + hum) * swell;
+      });
+    }
+
+    // thunder ambience (kept silent until the grace period ends)
+    const brown = [0, 0];
+    return makeBufferWithLoop(ctx, 14, (t, c) => {
+      const w = Math.random() * 2 - 1;
+      brown[c] = (brown[c] + 0.008 * w) / 1.008;
+      const roll = 0.36 + 0.30 * Math.sin(t * 0.11 + c * 2.1) + 0.18 * Math.sin(t * 0.27 + 0.4);
+      return brown[c] * 2.1 * Math.max(0.06, roll);
+    });
+  }
+
+  function makeThunderStrikeBuffer(ctx, seconds, distanceT) {
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * seconds);
+    const buffer = ctx.createBuffer(2, length, rate);
+    const left = buffer.getChannelData(0);
+    const right = buffer.getChannelData(1);
+    let brownL = 0, brownR = 0, prevL = 0, prevR = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / rate;
+      const w1 = Math.random() * 2 - 1;
+      const w2 = Math.random() * 2 - 1;
+      brownL = (brownL + 0.019 * w1) / 1.019;
+      brownR = (brownR + 0.019 * w2) / 1.019;
+      const crackEnv = Math.exp(-t * (4.8 + distanceT * 3.4)) * (1 - distanceT * 0.55);
+      const crack = ((w1 - prevL * 0.8) + (w2 - prevR * 0.8)) * 0.12 * crackEnv;
+      prevL = w1; prevR = w2;
+      const rollEnv = Math.exp(-t * (0.28 + distanceT * 0.14));
+      left[i] = brownL * 2.1 * rollEnv + crack;
+      right[i] = brownR * 2.1 * rollEnv + crack * 0.87;
+    }
+    return buffer;
+  }
+
+  /* =========================================================
+     SHADERS
+     ========================================================= */
+
+  const GLASS_VERTEX = `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }
+  `;
+
+  const GLASS_FRAGMENT = `
+    precision highp float;
+
+    varying vec2 vUv;
+    uniform vec2  uRes;
+    uniform float uTime;
+    uniform float uProgress;
+    uniform vec3  uScene;
+    uniform float uRain;
+    uniform float uWarm;
+    uniform float uStars;
+    uniform float uFlash;
+    uniform float uBolt;
+    uniform vec2  uBoltPos;
+    uniform float uDark;
+    uniform float uZoom;
+    uniform vec2  uZoomCenter;
+    uniform sampler2D uFogMap;
+    uniform sampler2D uDropMap;
+    uniform sampler2D uTrailMap;
+
+    float hash11(float p) {
+      p = fract(p * 0.1031);
+      p *= p + 33.33;
+      p *= p + p;
+      return fract(p);
+    }
+
+    float hash21(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = hash21(i);
+      float b = hash21(i + vec2(1.0, 0.0));
+      float c = hash21(i + vec2(0.0, 1.0));
+      float d = hash21(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float a = 0.52;
+      for (int i = 0; i < 4; i++) {
+        v += a * noise(p);
+        p = p * 2.03 + 11.7;
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    vec3 bokeh(vec2 p, vec2 c, float r, vec3 tint, float edge) {
+      float d = length(p - c);
+      float core = exp(-(d * d) / (r * r));
+      float ring = exp(-pow((d - r * 0.72) / (r * 0.095), 2.0));
+      return tint * (core * 1.05 + ring * edge * 0.42);
+    }
+
+    float starLayer(vec2 p, float density, float scale) {
+      vec2 q = p * scale;
+      vec2 id = floor(q + 0.5);
+      vec2 f = fract(q + 0.5) - 0.5;
+      float h = hash21(id);
+      float star = (1.0 - smoothstep(0.0, 0.032, length(f))) * step(density, h);
+      return star * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * 1.3 + h * 31.0), 3.0));
+    }
+
+    vec3 cityScene(vec2 uv) {
+      float asp = uRes.x / max(1.0, uRes.y);
+      vec2 p = (uv - 0.5) * vec2(asp, 1.0);
+
+      vec3 skyTop = mix(vec3(0.012, 0.018, 0.052), vec3(0.030, 0.018, 0.070), smoothstep(0.0, 0.7, uProgress));
+      vec3 skyLow = mix(vec3(0.095, 0.030, 0.130), vec3(0.030, 0.020, 0.072), smoothstep(0.0, 0.62, uProgress));
+      vec3 col = mix(skyLow, skyTop, smoothstep(0.04, 0.96, uv.y));
+
+      col += vec3(0.40, 0.055, 0.26) * exp(-pow((uv.y - 0.31) * 7.0, 2.0)) * 1.02;
+      col += vec3(0.045, 0.105, 0.17) * exp(-pow((uv.y - 0.38) * 3.2, 2.0)) * 0.52;
+      col += vec3(0.80, 0.10, 0.56) * exp(-abs(p.y + 0.24) * 34.0) * 0.08;
+
+      // Blurred skyline, two soft layers.
+      for (int i = 0; i < 2; i++) {
+        float fi = float(i);
+        float scale = 6.0 + fi * 3.0;
+        float x = p.x * scale + fi * 13.7;
+        float id = floor(x);
+        float f = fract(x);
+        float h = 0.12 + 0.24 * hash11(id + fi * 9.7);
+        float base = -0.46 + fi * 0.03;
+        float body = 1.0 - smoothstep(0.40, 0.48, abs(f - 0.5));
+        body *= smoothstep(base, base + 0.008, p.y);
+        body *= 1.0 - smoothstep(base + h, base + h + 0.006, p.y);
+        float wcell = step(0.62, hash21(vec2(floor(f * 7.0), floor((p.y - base) * 45.0)) + id));
+        float window = body * wcell * step(0.24, fract(f * 7.0)) * step(fract(f * 7.0), 0.74) * 0.44;
+        vec3 tint = i == 0 ? vec3(0.85, 0.64, 0.38) : vec3(0.36, 0.70, 0.82);
+        col = mix(col, col * 0.20 + vec3(0.004, 0.007, 0.016), body * 0.78);
+        col += tint * window * 0.30;
+      }
+
+      col += bokeh(p, vec2(-0.68, 0.06), 0.16, vec3(1.0, 0.16, 0.64), 0.9);
+      col += bokeh(p, vec2(-0.32, -0.12), 0.09, vec3(1.0, 0.37, 0.11), 0.7);
+      col += bokeh(p, vec2(0.16, 0.14), 0.13, vec3(0.20, 0.76, 1.0), 0.8);
+      col += bokeh(p, vec2(0.55, -0.02), 0.10, vec3(1.0, 0.22, 0.72), 1.0);
+      col += bokeh(p, vec2(0.78, 0.24), 0.055, vec3(1.0, 0.70, 0.30), 0.6);
+      col += bokeh(p, vec2(0.42, 0.31), 0.035, vec3(0.45, 0.85, 1.0), 0.4);
+
+      col += vec3(0.30, 0.14, 0.33) * exp(-pow((p.y + 0.37) * 9.0, 2.0)) * 0.22;
+      col += vec3(0.12, 0.23, 0.45) * exp(-pow((p.y + 0.48) * 12.0, 2.0)) * 0.36;
+      col += vec3(0.018, 0.033, 0.068) * fbm(p * 3.5 + uTime * 0.01);
+      return col;
+    }
+
+    float pine(vec2 p, float x, float h, float w) {
+      float base = -0.43;
+      vec2 q = vec2(p.x - x, p.y - base);
+      float t = clamp(q.y / h, 0.0, 1.0);
+      float halfW = w * (1.0 - t * 0.92) + 0.002;
+      float jag = halfW * (0.83 + 0.17 * sin(q.y * 72.0));
+      float tri = 1.0 - smoothstep(jag - 0.008, jag, abs(q.x));
+      tri *= step(0.0, q.y) * step(q.y, h);
+      float trunk = (1.0 - smoothstep(w * 0.10, w * 0.10 + 0.004, abs(q.x))) * step(0.0, q.y) * step(q.y, 0.15);
+      return max(tri, trunk);
+    }
+
+    vec3 forestScene(vec2 uv) {
+      float asp = uRes.x / max(1.0, uRes.y);
+      vec2 p = (uv - 0.5) * vec2(asp, 1.0);
+
+      vec3 col = mix(vec3(0.004, 0.012, 0.015), vec3(0.016, 0.040, 0.058), smoothstep(0.0, 0.95, uv.y));
+      col += vec3(0.040, 0.090, 0.085) * exp(-pow((uv.y - 0.36) * 4.0, 2.0)) * 0.38;
+      col += vec3(0.018, 0.032, 0.045) * fbm(p * 3.4 + vec2(uTime * 0.007, -uTime * 0.012));
+
+      // A low moon caught in the pines.
+      vec2 moon = vec2(0.58, 0.335);
+      float md = length(p - moon);
+      col += vec3(0.74, 0.82, 0.96) * (1.0 - smoothstep(0.026, 0.033, md)) * 0.78;
+      col += vec3(0.34, 0.46, 0.72) * exp(-md * 9.0) * 0.18;
+
+      // The cabin, dark against the trees, with one warm window.
+      vec2 cabin = vec2(0.075, -0.22);
+      float walls = step(abs(p.x - cabin.x), 0.082) * step(abs(p.y - cabin.y - 0.01), 0.070);
+      float roof = 1.0 - smoothstep(-0.012, 0.012, abs(p.x - cabin.x) - (p.y - cabin.y - 0.105) * 0.95);
+      float win = step(abs(p.x - cabin.x), 0.036) * step(abs(p.y - cabin.y - 0.018), 0.029);
+      float mull = clamp(step(abs(p.x - cabin.x), 0.0035) + step(abs(p.y - cabin.y - 0.018), 0.0028), 0.0, 1.0);
+      win *= 1.0 - mull;
+      col = mix(col, vec3(0.003, 0.010, 0.012), max(walls * 0.72, roof * 0.62));
+      col += vec3(1.0, 0.63, 0.29) * win * 1.28;
+      col += vec3(1.0, 0.48, 0.16) * exp(-length((p - cabin) * vec2(1.25, 1.0)) * 6.0) * 0.46;
+
+      // White pines, close enough to become silhouettes.
+      for (int i = 0; i < 8; i++) {
+        float fi = float(i);
+        float seed = hash11(fi * 3.17 + 2.0);
+        float x = -asp * 0.58 + seed * asp * 1.16;
+        float h = 0.30 + 0.30 * hash11(fi * 7.71 + 5.0);
+        float w = 0.055 + 0.060 * hash11(fi * 5.31 + 9.0);
+        float tri = pine(p, x, h, w);
+        col = mix(col, vec3(0.002, 0.010, 0.010), tri * 0.94);
+      }
+
+      // Fireflies.
+      vec2 gc = floor(p * 15.0);
+      vec2 gf = fract(p * 15.0) - 0.5;
+      float hh = hash21(gc + 11.3);
+      float blink = 0.20 + 0.80 * pow(0.5 + 0.5 * sin(uTime * 1.18 + hh * 23.0 + gc.x * 2.7), 4.0);
+      float ff = exp(-length(gf) * 8.5) * step(0.88, hh) * blink;
+      col += vec3(1.0, 0.71, 0.27) * ff * 1.28;
+
+      float stars = starLayer(p, 0.985, 80.0);
+      col += vec3(0.62, 0.78, 1.0) * stars * uStars * 0.35 * smoothstep(0.44, 0.7, uv.y);
+      return col;
+    }
+
+    vec3 oceanScene(vec2 uv) {
+      float asp = uRes.x / max(1.0, uRes.y);
+      vec2 p = (uv - 0.5) * vec2(asp, 1.0);
+
+      vec3 top = vec3(0.010, 0.024, 0.058);
+      vec3 low = vec3(0.036, 0.086, 0.145);
+      vec3 col = mix(low, top, smoothstep(0.12, 0.98, uv.y));
+      col += vec3(0.40, 0.22, 0.42) * exp(-pow((uv.y - 0.455) * 9.0, 2.0)) * 0.34;
+
+      float stars = starLayer(p, 0.93, 70.0) + starLayer(p * 1.7 + 2.3, 0.965, 116.0) * 0.66;
+      col += vec3(0.70, 0.82, 1.0) * stars * uStars * smoothstep(0.42, 0.64, uv.y);
+
+      float md = length(p - vec2(0.52, 0.30));
+      col += vec3(0.82, 0.90, 1.0) * (1.0 - smoothstep(0.019, 0.028, md)) * 1.10;
+      col += vec3(0.32, 0.48, 0.90) * exp(-md * 6.0) * 0.34;
+
+      float horizon = 0.445;
+      float seaMask = 1.0 - smoothstep(horizon - 0.004, horizon + 0.016, uv.y);
+      if (uv.y < horizon + 0.02) {
+        vec2 wp = vec2(p.x, horizon - uv.y);
+        float depth = clamp((horizon - uv.y) / horizon, 0.0, 1.0);
+        float bands = sin(wp.y * 88.0 + uTime * 0.78 + sin(wp.x * 8.0) * 2.2) * 0.5 + 0.5;
+        float ripples = pow(0.5 + 0.5 * sin(wp.x * 30.0 + wp.y * 26.0 - uTime * 0.6), 8.0);
+        vec3 deep = vec3(0.006, 0.024, 0.052);
+        vec3 sea = mix(deep, vec3(0.042, 0.115, 0.172), depth * 0.62);
+        col = mix(col, sea, seaMask * 0.90);
+        col += vec3(0.16, 0.30, 0.46) * (bands * 0.10 + ripples * 0.14) * smoothstep(0.0, 0.06, depth) * seaMask;
+        float refl = exp(-abs(p.x - 0.52) * 5.0) * exp(-abs(uv.y - 0.30) * 5.0) * (0.5 + 0.5 * sin(uv.y * 150.0 + uTime * 1.2));
+        col += vec3(0.58, 0.72, 0.96) * refl * 0.38 * seaMask;
+        // Thicken the air just above the water so the horizon reads soft, not cut.
+        float nearH = smoothstep(horizon - 0.11, horizon + 0.01, uv.y);
+        col = mix(col, vec3(0.072, 0.098, 0.150), nearH * 0.34);
+      }
+      // A faint horizon haze keeps the water line from reading as a hard seam.
+      col += vec3(0.085, 0.115, 0.185) * exp(-pow((uv.y - horizon) * 22.0, 2.0)) * 0.42;
+      return col;
+    }
+
+    vec3 sceneAt(vec2 uv) {
+      float city = uScene.x;
+      float forest = uScene.y;
+      float ocean = uScene.z;
+      vec3 col = vec3(0.0);
+      if (city > 0.001) col += cityScene(uv) * city;
+      if (forest > 0.001) col += forestScene(uv) * forest;
+      if (ocean > 0.001) col += oceanScene(uv) * ocean;
+      return col;
+    }
+
+    float rainStreaks(vec2 uv) {
+      float total = 0.0;
+      for (int i = 0; i < 3; i++) {
+        float fi = float(i);
+        float cols = 78.0 + fi * 37.0;
+        float x = uv.x * cols;
+        float id = floor(x);
+        float f = fract(x) - 0.5;
+        float h = hash11(id * 1.731 + fi * 8.17);
+        float yy = fract(uv.y * 1.4 + uTime * (0.035 + h * 0.055) + h);
+        float len = 0.06 + 0.18 * h;
+        float streak = (1.0 - smoothstep(0.0, len, yy)) * smoothstep(0.0, 0.035, yy);
+        total += exp(-abs(f) * 70.0) * streak * (0.18 + 0.82 * h);
+      }
+      return total;
+    }
+
+    float boltShape(vec2 uv) {
+      if (uBolt < 0.001) return 0.0;
+      float yy = clamp((uv.y - uBoltPos.y) / 0.25, 0.0, 1.0);
+      float zig = sin(yy * 18.0 + uTime * 8.0) * 0.008 + sin(yy * 53.0) * 0.003;
+      float d = abs(uv.x - (uBoltPos.x + zig));
+      float main = exp(-d * 210.0) * step(uBoltPos.y - 0.02, uv.y) * step(uv.y, uBoltPos.y + 0.24);
+      float branchZig = sin(yy * 31.0 + 1.7) * 0.007;
+      float d2 = abs(uv.x - (uBoltPos.x + 0.045 + branchZig));
+      float branch = exp(-d2 * 260.0) * step(uBoltPos.y - 0.08, uv.y) * step(uv.y, uBoltPos.y + 0.06);
+      return (main + branch * 0.62) * uBolt;
+    }
+
+    void main() {
+      vec2 uv = vUv;
+      vec2 dir = vUv - uZoomCenter;
+      float zs = 1.0 / (1.0 + uZoom * 1.85);
+      uv = uZoomCenter + dir * zs;
+      uv += normalize(dir + vec2(0.00001)) * uZoom * 0.019 * sin(length(dir) * 26.0);
+
+      vec3 base = sceneAt(uv);
+      vec4 drop = texture2D(uDropMap, uv);
+      float dropA = drop.a;
+      float trail = texture2D(uTrailMap, uv).r;
+      vec3 n = drop.rgb * 2.0 - 1.0;
+      float nz = clamp(n.z, 0.0, 1.0);
+
+      vec3 refracted = base;
+      if (dropA > 0.008 || trail > 0.008) {
+        refracted = sceneAt(uv + n.xy * 0.060 * dropA + vec2(0.0, -trail * 0.007));
+      }
+
+      float fogNoise = fbm(uv * vec2(7.0, 11.0) + vec2(uTime * 0.005, -uTime * 0.008));
+      float fog = texture2D(uFogMap, uv).r;
+      fog = clamp(fog + (fogNoise - 0.5) * 0.10, 0.0, 1.0);
+      fog *= 1.0 - 0.58 * dropA - 0.34 * trail;
+      fog = clamp(fog, 0.0, 1.0);
+
+      vec3 fogTint = mix(vec3(0.042, 0.058, 0.092), vec3(0.085, 0.068, 0.064), uWarm);
+      fogTint += vec3(0.006, 0.011, 0.022) * smoothstep(0.0, 0.8, uProgress);
+      float fogAmount = clamp(fog * (1.0 - uScene.z * 0.5) * (1.0 - uScene.y * 0.10), 0.0, 1.0);
+      vec3 col = mix(refracted, fogTint, fogAmount * 0.82);
+
+      float sheen = pow(max(nz, 0.0), 9.0);
+      float rim = pow(1.0 - nz, 3.1);
+      col += vec3(0.34, 0.56, 0.78) * sheen * dropA * (0.11 + 0.16 * (0.55 + 0.45 * n.x));
+      col += vec3(0.38, 0.64, 0.94) * rim * dropA * 0.18;
+      col += vec3(0.026, 0.050, 0.085) * trail * 0.26;
+
+      float streaks = rainStreaks(uv);
+      col += vec3(0.38, 0.56, 0.74) * streaks * uRain * 0.075;
+
+      float bolt = boltShape(vUv);
+      col += vec3(0.44, 0.60, 0.84) * uFlash * (0.25 + fog * 0.55);
+      col += vec3(0.82, 0.94, 1.0) * bolt * 1.35;
+
+      float asp = uRes.x / max(1.0, uRes.y);
+      vec2 vp = (vUv - 0.5) * vec2(asp, 1.0);
+      float vig = 1.0 - smoothstep(0.26, 1.16, length(vp));
+      col *= mix(0.62, 1.0, vig);
+      col *= 1.0 - uDark * 0.975;
+
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+    }
+  `;
+
+  /* =========================================================
+     THE GLASS — WebGL scene, simulated droplets, fog mask
+     ========================================================= */
+
+  let renderer = null;
+  let glassScene = null;
+  let glassCamera = null;
+  let glassMaterial = null;
+  let mixerScene = null;
+  let mixerCamera = null;
+  let mixerGroup = null;
+  let mixerRoomMaterials = [];
+  let orbList = [];
+  let glowTexture = null;
+  let raycaster = null;
+  let uniforms = null;
+  let glassAspect = 1;
+
+  const textureSize = CONFIG.lowPower ? 384 : 512;
+
+  function makeNormalSprite(size = 128) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const data = img.data;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const nx = (x + 0.5) / size * 2 - 1;
+        const ny = (y + 0.5) / size * 2 - 1;
+        const d = Math.sqrt(nx * nx + ny * ny);
+        const idx = (y * size + x) * 4;
+        if (d < 1) {
+          const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+          data[idx] = clamp(nx * 0.5 + 0.5, 0, 1) * 255;
+          data[idx + 1] = clamp(ny * 0.5 + 0.5, 0, 1) * 255;
+          data[idx + 2] = clamp(nz * 0.5 + 0.5, 0, 1) * 255;
+          data[idx + 3] = Math.pow(clamp(1 - d, 0, 1), 0.42) * 255;
+        } else {
+          data[idx + 3] = 0;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  }
+
+  class RainGlass {
+    constructor(size, aspect) {
+      this.size = size;
+      this.aspect = aspect;
+      this.normalCanvas = document.createElement('canvas');
+      this.normalCanvas.width = this.normalCanvas.height = size;
+      this.normalCtx = this.normalCanvas.getContext('2d');
+      this.trailCanvas = document.createElement('canvas');
+      this.trailCanvas.width = this.trailCanvas.height = size;
+      this.trailCtx = this.trailCanvas.getContext('2d');
+      this.normalTexture = new THREE.CanvasTexture(this.normalCanvas);
+      this.trailTexture = new THREE.CanvasTexture(this.trailCanvas);
+      for (const tex of [this.normalTexture, this.trailTexture]) {
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      }
+      this.sprite = makeNormalSprite(128);
+      this.drops = [];
+      this.micro = [];
+      this.spawnAcc = 0;
+      this.tick = 0;
+      this.last = performance.now();
+      this.seedMicro();
+      this.seedDrops();
+    }
+
+    setAspect(aspect) {
+      this.aspect = aspect;
+    }
+
+    seedMicro() {
+      const count = CONFIG.lowPower ? 70 : 115;
+      this.micro.length = 0;
+      for (let i = 0; i < count; i++) {
+        this.micro.push({
+          x: rand(0.02, 0.98),
+          y: rand(0.02, 0.98),
+          r: rand(0.0015, 0.0052),
+          a: rand(0.18, 0.72)
+        });
+      }
+    }
+
+    seedDrops() {
+      for (let i = 0; i < 16; i++) this.spawn(i < 3, true);
+    }
+
+    spawn(hero = false, initial = false) {
+      const big = hero || Math.random() < 0.045;
+      const r = big ? rand(0.018, 0.036) : Math.pow(Math.random(), 1.7) * 0.010 + 0.0032;
+      const drop = {
+        x: rand(0.035, 0.965),
+        y: initial ? (big ? rand(0.16, 0.76) : rand(0.05, 1.05)) : (big ? rand(0.10, 0.70) : rand(-0.16, -0.02)),
+        r,
+        vy: (0.012 + r * 0.62) * rand(0.72, 1.38),
+        vx: rand(-0.003, 0.003),
+        hold: Math.random() < 0.22 ? rand(0.3, 2.2) : 0,
+        life: 0,
+        prevY: 0,
+        seed: Math.random() * 1000
+      };
+      drop.prevY = drop.y;
+      this.drops.push(drop);
+      return drop;
+    }
+
+    removeAt(index) {
+      this.drops.splice(index, 1);
+    }
+
+    update(dt, intensity) {
+      dt = clamp(dt, 0.001, 0.05);
+      this.tick++;
+      const slow = CONFIG.reducedMotion ? 0.55 : 1;
+      this.spawnAcc += dt * (2.5 + intensity * 8.0) * slow;
+      while (this.spawnAcc > 1) {
+        this.spawnAcc -= 1;
+        if (this.drops.length < (CONFIG.lowPower ? 58 : 84)) this.spawn(false, false);
+      }
+      // There are always one or two large, touchable drops on the glass.
+      if (this.tick % 42 === 0 && this.drops.filter(d => d.r > 0.016).length < 2) {
+        this.spawn(true, false);
+      }
+
+      // Fade the wet trails, then draw fresh movement into them.
+      this.trailCtx.globalCompositeOperation = 'destination-out';
+      this.trailCtx.fillStyle = 'rgba(0,0,0,' + (0.006 + dt * 0.014) + ')';
+      this.trailCtx.fillRect(0, 0, this.size, this.size);
+      this.trailCtx.globalCompositeOperation = 'lighter';
+      this.trailCtx.lineCap = 'round';
+      this.trailCtx.strokeStyle = 'rgba(255,255,255,0.05)';
+
+      for (let i = this.drops.length - 1; i >= 0; i--) {
+        const d = this.drops[i];
+        d.life += dt;
+        d.prevY = d.y;
+        if (d.hold > 0) {
+          d.hold -= dt;
+        } else {
+          const wobble = Math.sin((d.life + d.seed) * 3.2) * 0.00042;
+          d.x += (d.vx + wobble) * dt;
+          d.y += d.vy * dt * slow;
+          d.r = Math.min(0.041, d.r + dt * 0.00020 * (1 + intensity));
+          if (d.y > -0.02 && d.y < 1.02) {
+            const width = Math.max(1, d.r * this.size * 0.95 / this.aspect);
+            this.trailCtx.lineWidth = width;
+            this.trailCtx.beginPath();
+            this.trailCtx.moveTo(d.x * this.size, d.prevY * this.size);
+            this.trailCtx.lineTo(d.x * this.size, d.y * this.size);
+            this.trailCtx.stroke();
+          }
+          if (Math.random() < dt * 0.035) d.hold = rand(0.2, 1.15);
+        }
+
+        // Tiny collisions: bigger drops absorb smaller ones and grow a little.
+        for (let j = i - 1; j >= 0; j--) {
+          const o = this.drops[j];
+          const dx = (d.x - o.x) * this.aspect;
+          const dy = d.y - o.y;
+          const limit = (d.r + o.r) * 0.72;
+          if (dx * dx + dy * dy < limit * limit) {
+            const big = d.r >= o.r ? d : o;
+            const small = d.r >= o.r ? o : d;
+            big.r = Math.min(0.044, Math.sqrt(big.r * big.r + small.r * small.r * 0.84));
+            big.vy = Math.max(big.vy, 0.015 + big.r * 0.90);
+            if (big === d) this.removeAt(j);
+            else this.removeAt(i);
+            break;
+          }
+        }
+
+        if (d.y > 1.08 || d.x < -0.06 || d.x > 1.06) {
+          if (this.drops[i] === d) this.removeAt(i);
+        }
+      }
+
+      // Paint a fresh normal map.
+      const ctx = this.normalCtx;
+      ctx.clearRect(0, 0, this.size, this.size);
+      for (const m of this.micro) {
+        const w = 2 * m.r * this.size / this.aspect;
+        const h = 2 * m.r * this.size * 1.15;
+        ctx.globalAlpha = m.a;
+        ctx.drawImage(this.sprite, m.x * this.size - w / 2, m.y * this.size - h / 2, w, h);
+      }
+      for (const d of this.drops) {
+        const w = 2 * d.r * this.size * 1.04 / this.aspect;
+        const h = 2 * d.r * this.size * 1.25;
+        ctx.globalAlpha = 0.94;
+        ctx.drawImage(this.sprite, d.x * this.size - w / 2, d.y * this.size - h / 2, w, h);
+      }
+      ctx.globalAlpha = 1;
+
+      if (!CONFIG.lowPower || this.tick % 2 === 0) {
+        this.normalTexture.needsUpdate = true;
+        this.trailTexture.needsUpdate = true;
+      }
+    }
+
+    hitTest(x, y) {
+      let found = null;
+      for (const d of this.drops) {
+        if (d.r < 0.0135) continue;
+        const dx = (x - d.x) * this.aspect;
+        const dy = y - d.y;
+        if (dx * dx + dy * dy < Math.pow(d.r * 1.8, 2)) {
+          if (!found || d.r > found.r) found = d;
+        }
+      }
+      return found;
+    }
+  }
+
+  class FogGlass {
+    constructor(size) {
+      this.size = size;
+      this.canvas = document.createElement('canvas');
+      this.canvas.width = this.canvas.height = size;
+      this.ctx = this.canvas.getContext('2d');
+      this.ctx.fillStyle = '#fff';
+      this.ctx.fillRect(0, 0, size, size);
+      this.texture = new THREE.CanvasTexture(this.canvas);
+      this.texture.minFilter = THREE.LinearFilter;
+      this.texture.magFilter = THREE.LinearFilter;
+      this.texture.generateMipmaps = false;
+      this.texture.wrapS = this.texture.wrapT = THREE.ClampToEdgeWrapping;
+      this.lastTex = 0;
+      this.dirty = true;
+      this.lastX = null;
+      this.lastY = null;
+      this.thinning = 0;
+    }
+
+    thin(strength = 1) {
+      this.thinning = Math.max(this.thinning, strength);
+    }
+
+    wipe(x, y, radius = 0.075) {
+      const ctx = this.ctx;
+      const px = x * this.size;
+      const py = y * this.size;
+      const r = Math.max(12, radius * this.size);
+      ctx.globalCompositeOperation = 'destination-out';
+      const g = ctx.createRadialGradient(px, py, r * 0.08, px, py, r);
+      g.addColorStop(0, 'rgba(0,0,0,0.92)');
+      g.addColorStop(0.48, 'rgba(0,0,0,0.62)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      this.dirty = true;
+      this.lastX = px;
+      this.lastY = py;
+    }
+
+    wipeLine(x, y, radius = 0.075) {
+      const px = x * this.size;
+      const py = y * this.size;
+      if (this.lastX != null) {
+        const dist = Math.hypot(px - this.lastX, py - this.lastY);
+        const steps = Math.max(1, Math.ceil(dist / (Math.max(12, radius * this.size) * 0.45)));
+        for (let i = 0; i < steps; i++) {
+          const t = i / steps;
+          this.wipe(lerp(this.lastX / this.size, x, t), lerp(this.lastY / this.size, y, t), radius);
+        }
+      } else {
+        this.wipe(x, y, radius);
+      }
+    }
+
+    reset() {
+      this.ctx.globalCompositeOperation = 'source-over';
+      this.ctx.fillStyle = '#fff';
+      this.ctx.fillRect(0, 0, this.size, this.size);
+      this.dirty = true;
+    }
+
+    update(dt, now) {
+      // The fog condenses back onto the glass, slowly.
+      this.ctx.globalCompositeOperation = 'source-over';
+      this.ctx.fillStyle = 'rgba(255,255,255,' + (CONFIG.fogRestore * clamp(dt, 0.001, 0.05)) + ')';
+      this.ctx.fillRect(0, 0, this.size, this.size);
+      // A new scene quietly clears the glass, as if the eye refocused.
+      if (this.thinning > 0.001) {
+        this.ctx.globalCompositeOperation = 'destination-out';
+        this.ctx.fillStyle = 'rgba(0,0,0,' + clamp(dt * 2.4, 0, 0.08) + ')';
+        this.ctx.fillRect(0, 0, this.size, this.size);
+        this.thinning = Math.max(0, this.thinning - dt * 1.7);
+        this.ctx.globalCompositeOperation = 'source-over';
+      }
+      this.dirty = true;
+      if (now - this.lastTex > (CONFIG.lowPower ? 120 : 65)) {
+        this.texture.needsUpdate = true;
+        this.lastTex = now;
+        this.dirty = false;
+      }
+    }
+
+    endStroke() {
+      this.lastX = null;
+      this.lastY = null;
+    }
+  }
+
+  const glass = new RainGlass(textureSize, 1);
+  const fog = new FogGlass(textureSize);
+
+  function createGlassScene() {
+    renderer = new THREE.WebGLRenderer({
+      canvas: dom.canvas,
+      antialias: false,
+      alpha: false,
+      powerPreference: 'high-performance',
+      stencil: false,
+      depth: true
+    });
+    renderer.setClearColor(0x05070d, 1);
+    renderer.autoClear = true;
+
+    glassScene = new THREE.Scene();
+    glassCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    uniforms = {
+      uRes: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+      uTime: { value: 0 },
+      uProgress: { value: 0 },
+      uScene: { value: new THREE.Vector3(1, 0, 0) },
+      uRain: { value: 0 },
+      uWarm: { value: 0 },
+      uStars: { value: 0.45 },
+      uFlash: { value: 0 },
+      uBolt: { value: 0 },
+      uBoltPos: { value: new THREE.Vector2(0.42, 0.48) },
+      uDark: { value: 0 },
+      uZoom: { value: 0 },
+      uZoomCenter: { value: new THREE.Vector2(0.5, 0.5) },
+      uFogMap: { value: fog.texture },
+      uDropMap: { value: glass.normalTexture },
+      uTrailMap: { value: glass.trailTexture }
+    };
+
+    glassMaterial = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: GLASS_VERTEX,
+      fragmentShader: GLASS_FRAGMENT,
+      depthTest: false,
+      depthWrite: false
+    });
+
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), glassMaterial);
+    plane.frustumCulled = false;
+    glassScene.add(plane);
+
+    resizeRenderer();
+    window.addEventListener('resize', resizeRenderer, { passive: true });
+    window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 180), { passive: true });
+  }
+
+  function resizeRenderer() {
+    if (!renderer) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    glassAspect = w / Math.max(1, h);
+    glass.setAspect(glassAspect);
+    const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+    const scale = CONFIG.lowPower ? 0.78 : 1;
+    renderer.setPixelRatio(dpr * scale);
+    renderer.setSize(w, h, false);
+    if (uniforms) uniforms.uRes.value.set(w * dpr * scale, h * dpr * scale);
+    if (mixerCamera) {
+      mixerCamera.aspect = w / Math.max(1, h);
+      mixerCamera.updateProjectionMatrix();
+    }
+    if (mixerScene) {
+      // Perspective camera framing stays generous on portrait phones.
+      if (typeof layoutMixer === 'function') layoutMixer();
+      else {
+        mixerCamera.position.set(0, 0.62, glassAspect < 0.8 ? 14.2 : 11.6);
+        mixerCamera.lookAt(0, 0.18, 0);
+      }
+    }
+  }
+
+  /* =========================================================
+     SCENES — a room of sounds, the listener at its centre
+     ========================================================= */
+
+  function makeGlowTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.16, 'rgba(255,255,255,0.55)');
+    g.addColorStop(0.48, 'rgba(255,255,255,0.13)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function makeLabelSprite(text) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.font = '500 23px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(235,246,255,0.82)';
+    ctx.shadowColor = 'rgba(100,190,255,0.35)';
+    ctx.shadowBlur = 10;
+    ctx.fillText(text.toUpperCase(), 128, 32);
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    const mat = new THREE.SpriteMaterial({
+      map: tex, color: 0xffffff, transparent: true, opacity: 0.5,
+      depthWrite: false, depthTest: false
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(1.32, 0.33, 1);
+    return sprite;
+  }
+
+  function makeCircleLine(radius, y, color, opacity) {
+    const points = [];
+    for (let i = 0; i < 96; i++) {
+      const a = i / 96 * Math.PI * 2;
+      points.push(new THREE.Vector3(Math.cos(a) * radius, y, Math.sin(a) * radius));
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+    const line = new THREE.LineLoop(geo, mat);
+    mixerRoomMaterials.push({ material: mat, base: opacity });
+    return line;
+  }
+
+  function createMixerScene() {
+    mixerScene = new THREE.Scene();
+    mixerCamera = new THREE.PerspectiveCamera(41, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 90);
+    mixerCamera.position.set(0, 0.62, glassAspect < 0.8 ? 14.8 : 11.6);
+    mixerCamera.lookAt(0, 0.18, 0);
+
+    mixerGroup = new THREE.Group();
+    mixerScene.add(mixerGroup);
+
+    glowTexture = makeGlowTexture();
+    raycaster = new THREE.Raycaster();
+
+    // A faint spherical chamber; the listener is at (0,0,0).
+    const cage = new THREE.Mesh(
+      new THREE.SphereGeometry(6.5, 18, 12),
+      new THREE.MeshBasicMaterial({
+        color: 0x2f6c93, wireframe: true, transparent: true, opacity: 0.027,
+        depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending
+      })
+    );
+    mixerRoomMaterials.push({ material: cage.material, base: 0.027 });
+    mixerGroup.add(cage);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(6.25, 72),
+      new THREE.MeshBasicMaterial({
+        color: 0x081727, transparent: true, opacity: 0.20,
+        depthWrite: false, side: THREE.DoubleSide
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2.65;
+    mixerRoomMaterials.push({ material: floor.material, base: 0.20 });
+    mixerGroup.add(floor);
+
+    mixerGroup.add(makeCircleLine(1.1, -2.64, 0x2f6b8e, 0.15));
+    mixerGroup.add(makeCircleLine(2.5, -2.64, 0x2f6b8e, 0.11));
+    mixerGroup.add(makeCircleLine(4.6, -2.64, 0x2f6b8e, 0.075));
+
+    const listenerGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture, color: 0x9fe9ff, transparent: true, opacity: 0.0,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    listenerGlow.scale.set(0.8, 0.8, 1);
+    listenerGlow.position.set(0, -0.1, 0);
+    mixerGroup.add(listenerGlow);
+    mixerRoomMaterials.push({ material: listenerGlow.material, base: 0.10 });
+
+    const orbGeo = new THREE.SphereGeometry(1, 18, 14);
+    const hitGeo = new THREE.SphereGeometry(1, 8, 8);
+
+    for (const [key, cfg] of Object.entries(SOUNDS)) {
+      const group = new THREE.Group();
+      group.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: cfg.color, transparent: true, opacity: 0.85,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const core = new THREE.Mesh(orbGeo, coreMat);
+      core.scale.setScalar(0.18);
+      group.add(core);
+
+      const haloMat = new THREE.SpriteMaterial({
+        map: glowTexture, color: cfg.color, transparent: true, opacity: 0.46,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const halo = new THREE.Sprite(haloMat);
+      halo.scale.set(1.45, 1.45, 1);
+      group.add(halo);
+
+      const label = makeLabelSprite(cfg.label);
+      label.position.set(0, -0.54, 0);
+      group.add(label);
+
+      const hit = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({
+        transparent: true, opacity: 0, depthWrite: false
+      }));
+      hit.scale.setScalar(0.56);
+      hit.userData.orbKey = key;
+      group.add(hit);
+
+      const orb = {
+        key, cfg, group, core, halo, label, hit,
+        basePos: new THREE.Vector3(cfg.pos[0], cfg.pos[1], cfg.pos[2]),
+        home: new THREE.Vector3(cfg.pos[0], cfg.pos[1], cfg.pos[2]),
+        visualGain: cfg.gain,
+        muted: false,
+        hovered: false
+      };
+      hit.userData.orb = orb;
+      orbList.push(orb);
+      mixerGroup.add(group);
+    }
+    layoutMixer();
+    mixerGroup.visible = false;
+  }
+
+  const PORTRAIT_POS = {
+    rain:    [ 0.00,  2.55,  0.20],
+    thunder: [ 1.42,  1.55, -1.10],
+    wind:    [-1.25,  0.62,  1.80],
+    river:   [-1.75, -1.05,  0.40],
+    fire:    [ 1.15, -1.58,  1.35],
+    insects: [-1.50,  1.60, -2.00],
+    city:    [ 1.72, -0.22, -0.60]
+  };
+
+  function layoutMixer() {
+    if (!mixerGroup) return;
+    const portrait = glassAspect < 0.8;
+    STATE.mixerHudScale = portrait ? 0.58 : 1;
+    STATE.mixerLabelScale = portrait ? 0.95 : 1;
+    for (const orb of orbList) {
+      const target = portrait ? PORTRAIT_POS[orb.key] : [orb.home.x, orb.home.y, orb.home.z];
+      if (!target) continue;
+      if (STATE.draggedOrb === orb) continue;
+      orb.group.position.set(target[0], target[1], target[2]);
+      orb.basePos.copy(orb.group.position);
+      orb.hit.scale.setScalar(portrait ? 0.70 : 0.56);
+      if (audio.sounds.has(orb.key)) audio.moveSound(orb.key, target);
+    }
+    if (mixerCamera) {
+      mixerCamera.position.set(0, 0.62, portrait ? 14.2 : 11.6);
+      mixerCamera.lookAt(0, 0.18, 0);
+      mixerCamera.updateProjectionMatrix();
+    }
+  }
+
+  function pointerNDC(clientX, clientY) {
+    const rect = dom.canvas.getBoundingClientRect();
+    return new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+  }
+
+  function orbAt(clientX, clientY) {
+    if (!raycaster || !mixerCamera || STATE.mixerAlpha < 0.22) return null;
+    raycaster.setFromCamera(pointerNDC(clientX, clientY), mixerCamera);
+    const hits = raycaster.intersectObjects(orbList.map(o => o.hit), false);
+    return hits.length ? hits[0].object.userData.orb : null;
+  }
+
+  function moveOrbFromPointer(orb, clientX, clientY) {
+    raycaster.setFromCamera(pointerNDC(clientX, clientY), mixerCamera);
+    const sphere = new THREE.Sphere(new THREE.Vector3(0, 0.35, 0), 5.65);
+    const hit = new THREE.Vector3();
+    if (raycaster.ray.intersectSphere(sphere, hit)) {
+      hit.y = clamp(hit.y, -2.35, 5.15);
+      if (Math.abs(hit.x) < 0.1 && Math.abs(hit.z) < 0.1) hit.x += 0.2;
+      orb.group.position.copy(hit);
+      orb.basePos.copy(hit);
+      audio.moveSound(orb.key, [hit.x, hit.y, hit.z]);
+    }
+  }
+
+  function updateMixer(now, dt, alpha) {
+    if (!mixerGroup) return;
+    STATE.mixerAlpha = alpha;
+    STATE.mixerActive = alpha > 0.28;
+    mixerGroup.visible = alpha > 0.012;
+    if (!mixerGroup.visible) return;
+
+    for (const item of mixerRoomMaterials) {
+      item.material.opacity = item.base * alpha;
+    }
+
+    for (const orb of orbList) {
+      const ch = audio.sounds.get(orb.key);
+      const target = orb.muted ? 0 : (ch ? (ch.muted ? 0 : ch.target) : orb.cfg.gain);
+      orb.visualGain = lerp(orb.visualGain, clamp(target, 0, 1.1), clamp(dt * 3.2, 0, 1));
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.00072 + orb.basePos.x * 1.7 + orb.basePos.y);
+      const size = 0.13 + orb.visualGain * 0.24 + pulse * 0.018;
+      const hs = STATE.mixerHudScale || 1;
+      orb.core.scale.setScalar(size);
+      orb.halo.scale.setScalar((1.15 + orb.visualGain * 2.3 + pulse * 0.13) * hs);
+      orb.label.scale.set(1.32 * (STATE.mixerLabelScale || 1), 0.33 * (STATE.mixerLabelScale || 1), 1);
+      orb.core.material.opacity = alpha * (0.44 + orb.visualGain * 0.32);
+      orb.halo.material.opacity = alpha * (0.18 + orb.visualGain * 0.48);
+      orb.label.material.opacity = alpha * 0.44;
+      orb.core.position.y = Math.sin(now * 0.00055 + orb.basePos.z) * 0.045;
+      orb.halo.position.y = orb.core.position.y;
+      orb.label.position.y = -0.56 + orb.core.position.y;
+      orb.hit.scale.setScalar((hs < 0.8 ? 0.72 : 0.56) + orb.visualGain * 0.08);
+    }
+  }
+
+  /* =========================================================
+     INTERACTION — scroll is time, breath is the cursor
+     ========================================================= */
+
+  let lenis = null;
+  let sceneTrigger = null;
+  const clockFormat = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const SCENE_TARGETS = [0.15, 0.56, 0.90];
+
+  function setupScroll() {
+    if (window.gsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+
+    if (window.Lenis) {
+      lenis = new Lenis({
+        duration: CONFIG.reducedMotion ? 0.8 : 1.8,
+        easing: easeInOutSine,
+        smoothWheel: !CONFIG.reducedMotion,
+        smoothTouch: false,
+        wheelMultiplier: 1.0,
+        touchMultiplier: 1.1,
+        syncTouch: false
+      });
+      lenis.stop();
+      lenis.on('scroll', () => {
+        if (window.ScrollTrigger) ScrollTrigger.update();
+        updateScrollFeel();
+      });
+      gsap.ticker.add(time => {
+        if (!STATE.asleepFinal) lenis.raf(time * 1000);
+      });
+      gsap.ticker.lagSmoothing(0);
+    }
+
+    if (window.ScrollTrigger) {
+      sceneTrigger = ScrollTrigger.create({
+        trigger: '#scroll-space',
+        start: 'top top',
+        end: 'bottom bottom',
+        onUpdate: self => {
+          if (!STATE.sleeping) STATE.progress = self.progress;
+          updateScrollFeel();
+        }
+      });
+    } else {
+      window.addEventListener('scroll', () => {
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        if (!STATE.sleeping) STATE.progress = clamp(window.scrollY / max, 0, 1);
+        updateScrollFeel();
+      }, { passive: true });
+    }
+  }
+
+  function maxScroll() {
+    return Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  }
+
+  function scrollToProgress(progress, duration = 2.8) {
+    const y = clamp(progress, 0, 1) * maxScroll();
+    if (lenis) {
+      lenis.scrollTo(y, { duration: CONFIG.reducedMotion ? 0 : duration, easing: easeInOutSine });
+    } else {
+      window.scrollTo({ top: y, behavior: CONFIG.reducedMotion ? 'auto' : 'smooth' });
+    }
+  }
+
+  function updateScrollFeel() {
+    if (!STATE.started) return;
+    if (STATE.progress > 0.035) {
+      if (dom.scrollHint.style.opacity !== '0') dom.scrollHint.style.opacity = '0';
+    }
+  }
+
+  function sceneWeightAt(p) {
+    const city = 1 - smoothstep(0.42, 0.54, p);
+    const ocean = smoothstep(0.72, 0.86, p);
+    const forest = Math.max(0, 1 - city - ocean);
+    const sum = Math.max(0.0001, city + forest + ocean);
+    return { city: city / sum, forest: forest / sum, ocean: ocean / sum };
+  }
+
+  function sceneFromProgress(p) {
+    if (p < 0.47) return 0;
+    if (p < 0.84) return 1;
+    return 2;
+  }
+
+  function timeFromProgress(p) {
+    if (p < 0.20) return 0;
+    if (p < 0.46) return 1;
+    if (p < 0.76) return 2;
+    return 3;
+  }
+
+  function updateInterface(now) {
+    if (now - STATE.lastUiUpdate < 110) return;
+    STATE.lastUiUpdate = now;
+    const scene = sceneFromProgress(STATE.progress);
+    const time = timeFromProgress(STATE.progress);
+    STATE.scene = scene;
+
+    dom.sceneLinks.forEach((el, i) => {
+      const on = i === scene;
+      el.classList.toggle('active', on);
+      if (on) el.setAttribute('aria-current', 'true');
+      else el.removeAttribute('aria-current');
+    });
+    dom.timeMarks.forEach((el, i) => el.classList.toggle('active', i === time));
+
+    const names = ['Dusk', 'Evening', 'Midnight', '4 a.m.'];
+    dom.phaseName.textContent = names[time];
+    dom.localClock.textContent = clockFormat.format(new Date());
+
+    const mixerHintOn = STATE.started && !STATE.sleeping && STATE.mixerAlpha > 0.42 && !STATE.mixerTouched;
+    dom.mixerHint.classList.toggle('show', mixerHintOn);
+    dom.glassHint.style.opacity = (STATE.wipedOnce || mixerHintOn) ? '0' : '';
+    document.body.classList.toggle('mixer-on', STATE.mixerAlpha > 0.45);
+    if (scene !== 0) dom.weather.classList.remove('show');
+  }
+
+  function bindHold({ button, ring, circumference, duration, onComplete, canStart }) {
+    let raf = 0;
+    let timer = 0;
+    let start = 0;
+    let holding = false;
+    let lastP = 0;
+    let backTween = null;
+
+    const paint = p => {
+      lastP = p;
+      ring.style.strokeDashoffset = String(circumference * (1 - p));
+    };
+    const finish = () => {
+      if (!holding) return;
+      holding = false;
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      paint(1);
+      if (onComplete) onComplete();
+    };
+    const tick = now => {
+      if (!holding) return;
+      const p = clamp((now - start) / duration, 0, 1);
+      paint(p);
+      if (p >= 1) finish();
+      else raf = requestAnimationFrame(tick);
+    };
+    const down = e => {
+      if (holding) return;
+      if (canStart && !canStart()) return;
+      if (e && e.cancelable) e.preventDefault();
+      if (e && e.pointerId != null && button.setPointerCapture) {
+        try { button.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      holding = true;
+      if (backTween) { backTween.kill(); backTween = null; }
+      start = performance.now();
+      paint(0);
+      // Prime Web Audio inside the trusted gesture.
+      if (button === dom.hold) audio.prime();
+      timer = setTimeout(finish, duration + 40);
+      raf = requestAnimationFrame(tick);
+    };
+    const up = e => {
+      if (!holding) return;
+      if (performance.now() - start >= duration - 24) {
+        finish();
+        return;
+      }
+      holding = false;
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      if (backTween) backTween.kill();
+      const obj = { v: lastP };
+      backTween = gsap.to(obj, {
+        v: 0, duration: 0.5, ease: 'power2.out',
+        onUpdate: () => paint(obj.v)
+      });
+    };
+    button.addEventListener('pointerdown', down);
+    button.addEventListener('pointerup', up);
+    button.addEventListener('pointercancel', up);
+    button.addEventListener('keydown', e => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        if (e.repeat) return;
+        e.preventDefault();
+        down(e);
+      }
+    });
+    button.addEventListener('keyup', e => {
+      if (e.key === ' ' || e.key === 'Enter') up(e);
+    });
+    button.addEventListener('blur', up);
+  }
+
+  function begin() {
+    if (STATE.started) return;
+    STATE.started = true;
+    STATE.begunAt = performance.now();
+    document.body.classList.add('begun');
+    dom.entry.classList.add('gone');
+    setTimeout(() => { dom.entry.style.display = 'none'; }, 3000);
+
+    audio.start().then(() => {
+      for (const orb of orbList) {
+        audio.moveSound(orb.key, [orb.group.position.x, orb.group.position.y, orb.group.position.z]);
+      }
+    }).catch(() => {});
+
+    if (lenis) lenis.start();
+
+    // The local clock chooses the opening point of the night.
+    setTimeout(() => {
+      scrollToProgress(STATE.localProgress, CONFIG.reducedMotion ? 0 : 4.8);
+    }, 620);
+
+    setTimeout(() => maybeAskWeather(), 10500);
+    setTimeout(() => {
+      if (!STATE.started) return;
+      STATE.thunderUnlocked = true;
+      audio.enableThunder();
+      scheduleNextStrike(rand(7, 30) * 1000);
+    }, CONFIG.thunderBanMs);
+
+    showStatus('Night begun. Drag to clear the glass. Use arrow keys to move through scenes, M to mute.');
+  }
+
+  /* ---------- lightning + thunder physics ---------- */
+
+  function flashLightning() {
+    if (!uniforms) return;
+    const x = rand(0.16, 0.84);
+    const y = rand(0.43, 0.60);
+    uniforms.uBoltPos.value.set(x, y);
+    uniforms.uBolt.value = 1;
+    gsap.killTweensOf(uniforms.uFlash);
+    gsap.killTweensOf(uniforms.uBolt);
+    gsap.timeline()
+      .fromTo(uniforms.uFlash, { value: 0 }, { value: 0.95, duration: 0.045, ease: 'power2.in' })
+      .to(uniforms.uFlash, { value: 0.05, duration: 0.10, ease: 'power2.out' })
+      .to(uniforms.uFlash, { value: 0.36, duration: 0.055, ease: 'power1.in' })
+      .to(uniforms.uFlash, { value: 0, duration: 1.35, ease: 'power2.out' });
+    gsap.to(uniforms.uBolt, { value: 0, duration: 0.46, delay: 0.12, ease: 'power2.in' });
+  }
+
+  function strike() {
+    if (!STATE.started || STATE.sleeping || STATE.asleepFinal) return;
+    const distance = rand(500, 6000);
+    flashLightning();
+    const delay = distance / 343;
+    setTimeout(() => {
+      if (!STATE.sleeping && !STATE.asleepFinal) audio.playThunder(distance);
+    }, delay * 1000);
+  }
+
+  function scheduleNextStrike(delay) {
+    clearTimeout(STATE.lightning.timer);
+    STATE.lightning.timer = setTimeout(() => {
+      if (!STATE.started) return;
+      strike();
+      scheduleNextStrike(rand(42, 96) * 1000);
+    }, clamp(delay, 2000, 140000));
+  }
+
+  /* ---------- local weather, asked once and never again ---------- */
+
+  let weatherHideTimer = 0;
+
+  function maybeAskWeather() {
+    if (!STATE.started || STATE.sleeping || STATE.weatherKnown) return;
+    dom.weather.classList.add('show');
+    clearTimeout(weatherHideTimer);
+    weatherHideTimer = setTimeout(() => dom.weather.classList.remove('show'), 20000);
+  }
+
+  function dismissWeatherPrompt() {
+    dom.weather.classList.remove('show');
+    clearTimeout(weatherHideTimer);
+  }
+
+  async function requestWeather() {
+    dismissWeatherPrompt();
+    if (!navigator.geolocation) return;
+    try {
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          timeout: 9000,
+          maximumAge: 900000
+        });
+      });
+      const lat = position.coords.latitude.toFixed(3);
+      const lon = position.coords.longitude.toFixed(3);
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat +
+        '&longitude=' + lon + '&current=weather_code,cloud_cover,precipitation,rain,temperature_2m&timezone=auto';
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const current = data && data.current ? data.current : null;
+      if (!current) return;
+      const code = Number(current.weather_code);
+      const rain = Number(current.rain || 0) + Number(current.precipitation || 0);
+      const cloud = Number(current.cloud_cover || 0);
+      const rainy = rain > 0.01 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+      STATE.weatherKnown = true;
+      STATE.rainingNearby = rainy;
+      if (rainy) {
+        STATE.weatherRain = 1.38;
+        STATE.weatherStars = 0;
+      } else if (code <= 2 && cloud < 35) {
+        STATE.weatherRain = 0.94;
+        STATE.weatherStars = 0.55;
+      } else {
+        STATE.weatherRain = 1.0;
+        STATE.weatherStars = 0.16;
+      }
+    } catch (err) {
+      // Location denied, offline, API asleep — the night continues unchanged.
+    }
+  }
+
+  dom.weatherYes.addEventListener('click', requestWeather);
+  dom.weatherNo.addEventListener('click', dismissWeatherPrompt);
+
+  /* ---------- breathing, optional microphone awareness ---------- */
+
+  function updateBreath(dt, now) {
+    const b = STATE.breath;
+    b.t += dt;
+    const total = b.inhale + b.exhale;
+    if (b.t > total) b.t %= total;
+    b.wave = b.t < b.inhale
+      ? -Math.cos(Math.PI * (b.t / b.inhale))
+      : Math.cos(Math.PI * ((b.t - b.inhale) / b.exhale));
+
+    if (b.active && b.mic && now - b.mic.last > 85) {
+      b.mic.last = now;
+      const analyser = b.mic.analyser;
+      const data = b.mic.data;
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) {
+        const v = (data[i] - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / data.length);
+      b.rms = rms;
+      b.smoothed = lerp(b.smoothed, rms, 0.18);
+      const threshold = Math.max(0.010, b.mic.floor * 1.42);
+      if (b.smoothed > threshold && !b.mic.inBreath) {
+        b.mic.inBreath = true;
+        if (b.lastInhale) {
+          const interval = (now - b.lastInhale) / 1000;
+          if (interval > 4 && interval < 18) {
+            const targetTotal = clamp(interval, 6.5, 16.5);
+            b.inhale = lerp(b.inhale, targetTotal * 0.41, 0.035);
+            b.exhale = lerp(b.exhale, targetTotal * 0.59, 0.035);
+          }
+        }
+        b.lastInhale = now;
+        b.mic.floor = lerp(b.mic.floor, Math.min(b.smoothed, threshold), 0.06);
+      } else if (b.smoothed < threshold * 0.56 && b.mic.inBreath) {
+        b.mic.inBreath = false;
+        b.mic.floor = lerp(b.mic.floor, b.smoothed, 0.05);
+      }
+    }
+  }
+
+  async function toggleMicBreath() {
+    if (!STATE.started || STATE.sleeping) return;
+    if (STATE.breath.active) {
+      audio.stopMicBreath();
+      announce('Breathing returned to the default rhythm.');
+      return;
+    }
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      audio.prime();
+      if (!audio.ctx) return;
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: false,
+          autoGainControl: true,
+          channelCount: 1
+        }
+      });
+      const source = audio.ctx.createMediaStreamSource(stream);
+      const lowpass = audio.ctx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = 420;
+      lowpass.Q.value = 0.6;
+      const analyser = audio.ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.82;
+      source.connect(lowpass);
+      lowpass.connect(analyser);
+      // The analyser is deliberately not connected to the destination and nothing is recorded.
+      STATE.breath.mic = {
+        stream, source, analyser,
+        data: new Uint8Array(analyser.fftSize),
+        last: 0,
+        floor: 0.012,
+        inBreath: false
+      };
+      STATE.breath.active = true;
+      STATE.breath.lastInhale = 0;
+      STATE.breath.smoothed = 0.012;
+      dom.voice.classList.add('active');
+      dom.voice.setAttribute('aria-pressed', 'true');
+      dom.voice.textContent = 'Breathing with you';
+      announce('Microphone listening for breath. Audio is never recorded or sent.');
+    } catch (err) {
+      // Permission denied, no device, insecure context — silently keep the default cycle.
+      audio.stopMicBreath();
+    }
+  }
+
+  dom.voice.addEventListener('click', toggleMicBreath);
+
+  /* ---------- descent into sleep ---------- */
+
+  function startSleep() {
+    if (!STATE.started || STATE.sleeping) return;
+    STATE.sleeping = true;
+    STATE.asleepFinal = false;
+    STATE.sleepStart = performance.now();
+    STATE.sleepProgress = 0;
+    STATE.sleepFadeStarted = false;
+    document.body.classList.add('descending');
+    dom.finalBlack.classList.remove('show');
+    dom.sleepPulse.style.opacity = '';
+    if (lenis) lenis.stop();
+    audio.stopMicBreath();
+    clearTimeout(weatherHideTimer);
+    dom.weather.classList.remove('show');
+    showStatus('Sleep descent begun. Move to wake.');
+  }
+
+  function updateSleep(now) {
+    if (!STATE.sleeping) return;
+    const p = clamp((now - STATE.sleepStart) / CONFIG.sleepDurationMs, 0, 1);
+    STATE.sleepProgress = p;
+    const eased = smoothstep(0, 1, p);
+    audio.fadeForSleep(eased);
+    if (p >= 1 && !STATE.sleepFadeStarted) {
+      STATE.sleepFadeStarted = true;
+      audio.fadeToSilence(5.5);
+      dom.finalBlack.classList.add('show');
+      setTimeout(() => {
+        if (!STATE.sleeping) return;
+        STATE.asleepFinal = true;
+        document.body.classList.add('asleep-final');
+        stopRenderLoop();
+        setTimeout(() => {
+          if (STATE.asleepFinal && audio.ctx && audio.ctx.state === 'running') {
+            audio.ctx.suspend().catch(() => {});
+          }
+        }, 900);
+      }, CONFIG.reducedMotion ? 1800 : 4800);
+    }
+  }
+
+  function wake() {
+    if (!STATE.sleeping && !STATE.asleepFinal) return;
+    STATE.sleeping = false;
+    STATE.asleepFinal = false;
+    STATE.sleepProgress = 0;
+    STATE.sleepFadeStarted = false;
+    document.body.classList.remove('descending', 'asleep-final');
+    dom.finalBlack.classList.remove('show');
+    dom.darkWash.style.opacity = '0';
+    dom.sleepPulse.style.opacity = '';
+    dom.sleepRing.style.strokeDashoffset = '144.5';
+    audio.restoreAfterSleep();
+    if (lenis) lenis.start();
+    if (STATE.renderPaused) {
+      STATE.renderPaused = false;
+      STATE.lastFrame = performance.now();
+      startRenderLoop();
+    }
+    showStatus('Awake. The night is still here.');
+  }
+
+  window.addEventListener('pointerdown', e => {
+    if (!STATE.sleeping && !STATE.asleepFinal) return;
+    if (!STATE.asleepFinal && performance.now() - STATE.sleepStart < 1200) return;
+    wake();
+  }, true);
+
+  /* ---------- gestures on the glass and in the room ---------- */
+
+  function markWiped() {
+    if (STATE.wipedOnce) return;
+    STATE.wipedOnce = true;
+    dom.glassHint.style.opacity = '0';
+    setTimeout(() => { dom.glassHint.style.display = 'none'; }, 2200);
+  }
+
+  function handleOrbTap(orb) {
+    const now = performance.now();
+    if (STATE.lastOrbTap.key === orb.key && now - STATE.lastOrbTap.at < 360) {
+      STATE.lastOrbTap.at = 0;
+      const ch = audio.sounds.get(orb.key);
+      if (ch) orb.muted = audio.toggleMute(orb.key);
+      else orb.muted = !orb.muted;
+      showStatus(orb.cfg.label + (orb.muted ? ' hushed.' : ' returned.'));
+    } else {
+      STATE.lastOrbTap = { key: orb.key, at: now };
+    }
+  }
+
+  dom.canvas.addEventListener('touchstart', e => {
+    if (!STATE.mixerActive) return;
+    const t = e.touches[0];
+    if (t && orbAt(t.clientX, t.clientY)) {
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false });
+
+  dom.canvas.addEventListener('pointerdown', e => {
+    if (!STATE.started || STATE.sleeping || STATE.asleepFinal) return;
+    if (State_isOverUI(e.target)) return;
+    STATE.pointer.down = true;
+    STATE.pointer.x = e.clientX / window.innerWidth;
+    STATE.pointer.y = e.clientY / window.innerHeight;
+    STATE.pointer.sx = e.clientX;
+    STATE.pointer.sy = e.clientY;
+    STATE.pointer.downX = e.clientX;
+    STATE.pointer.downY = e.clientY;
+    STATE.pointer.downAt = performance.now();
+    STATE.pointer.moved = 0;
+    STATE.pointer.id = e.pointerId;
+    dom.cursor.classList.add('down');
+
+    const orb = orbAt(e.clientX, e.clientY);
+    if (orb) {
+      STATE.draggedOrb = orb;
+      STATE.orbPointerId = e.pointerId;
+      try { dom.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      return;
+    }
+
+    STATE.wiping = true;
+    STATE.mixerTouched = STATE.mixerTouched || STATE.mixerActive;
+    STATE.wipeRadius = e.pointerType === 'touch' ? 0.087 : 0.066;
+    fog.wipe(STATE.pointer.x, STATE.pointer.y, STATE.wipeRadius);
+    markWiped();
+  });
+
+  window.addEventListener('pointermove', e => {
+    moveCursor(e);
+    if (STATE.draggedOrb && e.pointerId === STATE.orbPointerId) {
+      const dx = e.clientX - STATE.pointer.sx;
+      const dy = e.clientY - STATE.pointer.sy;
+      STATE.pointer.moved += Math.hypot(dx, dy);
+      STATE.pointer.sx = e.clientX;
+      STATE.pointer.sy = e.clientY;
+      moveOrbFromPointer(STATE.draggedOrb, e.clientX, e.clientY);
+      STATE.mixerTouched = true;
+      return;
+    }
+    if (!STATE.wiping || !STATE.pointer.down) return;
+    const x = clamp(e.clientX / window.innerWidth, 0, 1);
+    const y = clamp(e.clientY / window.innerHeight, 0, 1);
+    STATE.pointer.moved = Math.max(STATE.pointer.moved, Math.hypot(e.clientX - STATE.pointer.downX, e.clientY - STATE.pointer.downY));
+    fog.wipeLine(x, y, STATE.wipeRadius || 0.07);
+    markWiped();
+  }, { passive: true });
+
+  function endPointer(e) {
+    dom.cursor.classList.remove('down');
+    if (STATE.draggedOrb && e.pointerId === STATE.orbPointerId) {
+      const orb = STATE.draggedOrb;
+      const held = performance.now() - STATE.pointer.downAt;
+      const isTap = STATE.pointer.moved < 8 && held < 380;
+      try { dom.canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+      STATE.draggedOrb = null;
+      STATE.orbPointerId = null;
+      if (isTap) handleOrbTap(orb);
+    }
+    if (STATE.wiping) {
+      STATE.wiping = false;
+      fog.endStroke();
+      const held = performance.now() - STATE.pointer.downAt;
+      const isTap = STATE.pointer.moved < 8 && held < 470;
+      if (isTap) {
+        const drop = glass.hitTest(STATE.pointer.x, STATE.pointer.y);
+        if (drop) diveIntoDrop(drop);
+      }
+    }
+    STATE.pointer.down = false;
+  }
+
+  window.addEventListener('pointerup', endPointer, { passive: true });
+  window.addEventListener('pointercancel', endPointer, { passive: true });
+  window.addEventListener('blur', () => {
+    STATE.wiping = false;
+    STATE.pointer.down = false;
+    if (STATE.draggedOrb) {
+      STATE.draggedOrb = null;
+      STATE.orbPointerId = null;
+    }
+  });
+
+  function State_isOverUI(target) {
+    return !!(target && target.closest && target.closest('button, a, [role="button"], .ui'));
+  }
+
+  function diveIntoDrop(drop) {
+    if (STATE.diving || STATE.sleeping || !STATE.started) return;
+    STATE.diving = true;
+    const nextScene = (sceneFromProgress(STATE.progress) + 1) % 3;
+    const targetP = SCENE_TARGETS[nextScene];
+    const uvx = clamp(drop.x, 0, 1);
+    const uvy = 1 - clamp(drop.y, 0, 1);
+
+    if (CONFIG.reducedMotion) {
+      scrollToProgress(targetP, 1.2);
+      setTimeout(() => { STATE.diving = false; }, 1400);
+      return;
+    }
+
+    uniforms.uZoomCenter.value.set(uvx, uvy);
+    dom.veil.style.setProperty('--vx', (drop.x * 100) + '%');
+    dom.veil.style.setProperty('--vy', (drop.y * 100) + '%');
+    gsap.killTweensOf(uniforms.uZoom);
+    gsap.killTweensOf(dom.veil);
+    const tl = gsap.timeline({
+      onComplete: () => {
+        uniforms.uZoom.value = 0;
+        STATE.diving = false;
+      }
+    });
+    tl.to(uniforms.uZoom, { value: 1.5, duration: 1.18, ease: 'power3.in' });
+    tl.to(dom.veil, { opacity: 0.96, duration: 0.52, ease: 'power2.in' }, '-=0.38');
+    tl.add(() => scrollToProgress(targetP, 2.3), '-=0.05');
+    tl.to(dom.veil, { opacity: 0, duration: 2.2, ease: 'power2.out' }, '+=0.62');
+    tl.add(() => { uniforms.uZoom.value = 0; });
+  }
+
+  /* ---------- custom breathing cursor ---------- */
+
+  function moveCursor(e) {
+    if (e.pointerType === 'touch') return;
+    document.body.classList.add('cursor-ready');
+    STATE.pointer.cx = e.clientX;
+    STATE.pointer.cy = e.clientY;
+    dom.cursor.style.transform = 'translate3d(' + e.clientX + 'px,' + e.clientY + 'px,0)';
+    dom.cursor.style.opacity = '1';
+  }
+
+  document.addEventListener('mouseleave', () => {
+    dom.cursor.style.opacity = '0';
+  });
+
+  function updateCursorVisual() {
+    const ring = dom.cursor.querySelector('.ring');
+    if (!ring) return;
+    const scale = 0.82 + (STATE.breath.wave * 0.5 + 0.5) * 0.38;
+    ring.style.transform = 'scale(' + scale.toFixed(3) + ')';
+    const weight = 100 + (STATE.breath.wave * 0.5 + 0.5) * 58;
+    dom.wordmark.style.fontVariationSettings = '"wght" ' + weight.toFixed(1);
+  }
+
+  /* ---------- menu-free navigation and keyboard alternatives ---------- */
+
+  dom.sceneLinks.forEach(link => {
+    link.addEventListener('click', () => {
+      if (!STATE.started || STATE.sleeping) return;
+      const index = Number(link.dataset.scene);
+      scrollToProgress(SCENE_TARGETS[index], CONFIG.reducedMotion ? 0 : 3.0);
+      announce(link.textContent.trim() + '.');
+    });
+  });
+
+  function toggleMuteAll() {
+    STATE.mutedAll = !STATE.mutedAll;
+    showStatus(STATE.mutedAll ? 'All sound muted.' : 'Sound returned.');
+  }
+
+  window.addEventListener('keydown', e => {
+    if (!STATE.started) return;
+    if (e.key === 'm' || e.key === 'M') {
+      toggleMuteAll();
+      return;
+    }
+    if (e.key === 'Escape' && (STATE.sleeping || STATE.asleepFinal)) {
+      wake();
+      return;
+    }
+    const current = sceneFromProgress(STATE.progress);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const next = Math.min(2, current + 1);
+      scrollToProgress(SCENE_TARGETS[next], CONFIG.reducedMotion ? 0 : 2.6);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prev = Math.max(0, current - 1);
+      scrollToProgress(SCENE_TARGETS[prev], CONFIG.reducedMotion ? 0 : 2.6);
+    }
+  });
+
+  /* ---------- render loop ---------- */
+
+  function startRenderLoop() {
+    if (STATE.asleepFinal) return;
+    STATE.renderPaused = false;
+    STATE.lastFrame = performance.now();
+    if (STATE.renderRaf) cancelAnimationFrame(STATE.renderRaf);
+    STATE.renderRaf = requestAnimationFrame(frame);
+  }
+
+  function stopRenderLoop() {
+    STATE.renderPaused = true;
+    if (STATE.renderRaf) cancelAnimationFrame(STATE.renderRaf);
+    STATE.renderRaf = 0;
+  }
+
+  function frame(now) {
+    if (STATE.renderPaused) return;
+    STATE.renderRaf = requestAnimationFrame(frame);
+    const dt = clamp((now - STATE.lastFrame) / 1000, 0.001, 0.06);
+    STATE.lastFrame = now;
+
+    updateBreath(dt, now);
+    updateSleep(now);
+
+    const sleepEase = STATE.sleeping ? smoothstep(0, 1, STATE.sleepProgress) : 0;
+    const timeScale = (STATE.sleeping ? 1 - sleepEase * 0.88 : 1) * (CONFIG.reducedMotion ? 0.68 : 1);
+    STATE.uniformsTime += dt * timeScale;
+
+    const w = sceneWeightAt(STATE.progress);
+    const rainBase = w.city * 0.88 + w.forest * 0.16 + w.ocean * 0.36;
+    const sceneNow = sceneFromProgress(STATE.progress);
+    if (STATE.started && sceneNow !== STATE.scene) {
+      STATE.scene = sceneNow;
+      fog.thin(1);
+    }
+    const rainTarget = STATE.started ? clamp(rainBase * STATE.weatherRain, 0, 1.2) : 0;
+    STATE.visualRain = lerp(STATE.visualRain, rainTarget, 1 - Math.exp(-dt * 0.22));
+
+    glass.update(dt * timeScale, STATE.visualRain);
+    fog.update(dt, now);
+
+    const mixerTarget = (STATE.started && !STATE.sleeping && !STATE.asleepFinal)
+      ? smoothstep(0.475, 0.545, STATE.progress) * (1 - smoothstep(0.665, 0.79, STATE.progress))
+      : 0;
+    updateMixer(now, dt, mixerTarget);
+
+    if (uniforms) {
+      uniforms.uTime.value = STATE.uniformsTime;
+      uniforms.uProgress.value = STATE.progress;
+      uniforms.uScene.value.set(w.city, w.forest, w.ocean);
+      uniforms.uRain.value = STATE.visualRain;
+      uniforms.uWarm.value = w.forest * 0.82;
+      uniforms.uStars.value = clamp(0.34 + STATE.weatherStars + w.ocean * 0.40, 0, 1.5);
+      uniforms.uDark.value = clamp(sleepEase * 0.98 + (STATE.asleepFinal ? 1 : 0), 0, 1);
+    }
+
+    if (renderer && glassScene && glassCamera) {
+      renderer.autoClear = true;
+      renderer.render(glassScene, glassCamera);
+      if (mixerGroup && mixerGroup.visible) {
+        renderer.autoClear = false;
+        renderer.clearDepth();
+        renderer.render(mixerScene, mixerCamera);
+        renderer.autoClear = true;
+      }
+    }
+
+    audio.updateMaster(STATE.breath.wave, audio.sleepFactor, STATE.mutedAll);
+    updateCursorVisual();
+    updateInterface(now);
+
+    if (STATE.asleepFinal) stopRenderLoop();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopRenderLoop();
+    } else if (!STATE.asleepFinal) {
+      START_RENDER_AFTER_VISIBLE();
+    }
+  });
+
+  function START_RENDER_AFTER_VISIBLE() {
+    if (STATE.renderPaused && !STATE.asleepFinal) {
+      STATE.renderPaused = false;
+      STATE.lastFrame = performance.now();
+      startRenderLoop();
+    }
+  }
+
+  /* ---------- boot ---------- */
+
+  function boot() {
+    if (!window.THREE || !window.gsap) {
+      dom.entry.innerHTML = '<div class="recommend" style="position:static;color:rgba(220,234,255,.6);letter-spacing:.2em">NOCTIS needs an internet connection for its libraries.</div>';
+      return;
+    }
+
+    try {
+      createGlassScene();
+      createMixerScene();
+    } catch (err) {
+      dom.entry.innerHTML = '<div class="recommend" style="position:static;color:rgba(220,234,255,.6);letter-spacing:.2em;max-width:80vw;text-align:center">This window needs WebGL, and this browser could not open it.</div>';
+      return;
+    }
+
+    setupScroll();
+
+    bindHold({
+      button: dom.hold,
+      ring: dom.holdRing,
+      circumference: 383.3,
+      duration: CONFIG.entryHoldMs,
+      canStart: () => !STATE.started,
+      onComplete: begin
+    });
+
+    bindHold({
+      button: dom.sleep,
+      ring: dom.sleepRing,
+      circumference: 144.5,
+      duration: CONFIG.sleepHoldMs,
+      canStart: () => STATE.started && !STATE.sleeping && !STATE.asleepFinal,
+      onComplete: startSleep
+    });
+
+    STATE.lastFrame = performance.now();
+    startRenderLoop();
+    window.__NOCTIS_DEBUG = { STATE, CONFIG, audio, uniforms, glass, fog, renderer, mixerScene, mixerCamera, orbList, sceneWeightAt, scrollToProgress };
+
+    // Small housekeeping for the clock and local phase.
+    setInterval(() => {
+      if (!STATE.started) return;
+      dom.localClock.textContent = clockFormat.format(new Date());
+    }, 15000);
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
